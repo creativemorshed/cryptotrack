@@ -206,7 +206,7 @@
     .tile-k i{width:8px;height:8px;border-radius:50%}
     .tile.spot .tile-k i{background:var(--spot)}
     .tile.worst .tile-k i{background:var(--accent)}
-    .tile-v{font:700 17px/1.25 var(--display);letter-spacing:-.01em;margin:8px 0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .tile-v{font:700 20px/1.25 var(--display);letter-spacing:-.01em;margin:8px 0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .tile-p{font:700 24px/1.1 var(--display);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
     .tile-s{font-size:13px;font-weight:600;color:var(--muted);margin-top:4px;font-variant-numeric:tabular-nums}
     .tile-s.pos{color:var(--gain)}.tile-s.neg{color:var(--loss)}
@@ -1613,7 +1613,7 @@ function render(){
   const tile=(prefix,x)=>{
     const n=$(prefix+'Name'),p=$(prefix+'Pct'),sub=$(prefix+'Sub');
     if(!x){n.textContent='—';p.textContent='—';p.className='tile-p';sub.textContent=ranked.length?'Only one coin so far':'Waiting for prices';sub.className='tile-s';return;}
-    n.textContent=x.it.name;
+    n.textContent=(x.it.symbol||x.it.name).toUpperCase();
     p.textContent=fPctS(x.m.pct);
     p.className='tile-p sensitive '+sgnCls(x.m.pct);
     sub.textContent=x.m.pnl!=null?cPnl(x.m.pnl):'—';
