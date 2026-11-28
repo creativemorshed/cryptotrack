@@ -200,16 +200,16 @@
     .hs .v{font-size:15px;margin-top:2px}
 
     /* ───────── Best and weakest holding tiles ───────── */
-    .tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:20px 16px 0}
-    .tile{background:var(--surface);border-radius:var(--r-lg);padding:14px 16px;box-shadow:var(--shadow),0 0 0 1px var(--line-soft)}
+    .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:20px 16px 0}
+    .tile{min-width:0;background:var(--surface);border-radius:var(--r-lg);padding:14px 16px;box-shadow:var(--shadow),0 0 0 1px var(--line-soft)}
     .tile-k{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--sub)}
     .tile-k i{width:8px;height:8px;border-radius:50%}
     .tile.spot .tile-k i{background:var(--spot)}
     .tile.worst .tile-k i{background:var(--accent)}
-    .tile-v{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .tile-v{font:700 20px/1.2 var(--display);letter-spacing:-.02em;margin:6px 0 2px}
-    .tile-p{font-size:12px;font-weight:600}
-    .tile-s{font-size:11px;color:var(--muted);margin-top:10px}
+    .tile-v{font:700 17px/1.25 var(--display);letter-spacing:-.01em;margin:8px 0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .tile-p{font:700 24px/1.1 var(--display);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+    .tile-s{font-size:13px;font-weight:600;color:var(--muted);margin-top:4px;font-variant-numeric:tabular-nums}
+    .tile-s.pos{color:var(--gain)}.tile-s.neg{color:var(--loss)}
 
     /* ───────── Allocation ───────── */
     .alloc{margin:20px 20px 0}
@@ -492,13 +492,13 @@
     <!-- Best and weakest holding -->
     <div class="tiles" id="balanceCards" hidden>
       <div class="tile spot">
-        <div class="tile-k"><i></i>Top performer</div>
+        <div class="tile-k"><i></i>Best holding</div>
         <div class="tile-v" id="bestName">—</div>
         <div class="tile-p sensitive" id="bestPct">—</div>
         <div class="tile-s sensitive" id="bestSub">—</div>
       </div>
       <div class="tile worst">
-        <div class="tile-k"><i></i>Lagging</div>
+        <div class="tile-k"><i></i>Weakest holding</div>
         <div class="tile-v" id="worstName">—</div>
         <div class="tile-p sensitive" id="worstPct">—</div>
         <div class="tile-s sensitive" id="worstSub">—</div>
@@ -1612,11 +1612,12 @@ function render(){
   const ranked=opens.map(it=>({it,m:metricsOf(it)})).filter(x=>x.m.pct!=null).sort((a,b)=>b.m.pct-a.m.pct);
   const tile=(prefix,x)=>{
     const n=$(prefix+'Name'),p=$(prefix+'Pct'),sub=$(prefix+'Sub');
-    if(!x){n.textContent='—';p.textContent='';p.className='tile-p';sub.textContent=ranked.length?'Only one coin so far':'Waiting for prices';return;}
+    if(!x){n.textContent='—';p.textContent='—';p.className='tile-p';sub.textContent=ranked.length?'Only one coin so far':'Waiting for prices';sub.className='tile-s';return;}
     n.textContent=x.it.name;
-    p.textContent=`${fPctS(x.m.pct)}${x.m.pnl!=null?' · '+cPnl(x.m.pnl):''}`;
+    p.textContent=fPctS(x.m.pct);
     p.className='tile-p sensitive '+sgnCls(x.m.pct);
-    sub.textContent=fNum(dca(x.it).qty)+' '+x.it.symbol;
+    sub.textContent=x.m.pnl!=null?cPnl(x.m.pnl):'—';
+    sub.className='tile-s sensitive '+(x.m.pnl!=null?sgnCls(x.m.pnl):'');
   };
   tile('best',ranked[0]);
   tile('worst',ranked.length>1?ranked[ranked.length-1]:null);
