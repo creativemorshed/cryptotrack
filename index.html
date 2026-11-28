@@ -190,6 +190,10 @@
     .cross-dot{position:absolute;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;background:var(--ch);box-shadow:0 0 0 3px var(--bg);pointer-events:none}
     .tip{position:absolute;top:0;padding:4px 9px;border-radius:8px;background:var(--surface);box-shadow:var(--shadow),0 0 0 1px var(--line);font-size:12px;font-weight:600;white-space:nowrap;pointer-events:none}
     .chart-cap{font-size:11px;color:var(--muted);margin-top:8px}
+    .cap-row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:8px}
+    .cap-row .chart-cap{margin-top:0;min-width:0}
+    .cap-btn{font-size:12px;flex-shrink:0}
+    .h-sec{font-size:13px;font-weight:700;color:var(--sub);margin:18px 0 8px}
     .hero-stats{display:grid;grid-template-columns:repeat(3,1fr);margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
     .hs{min-width:0}
     .hs+.hs{padding-left:12px;border-left:1px solid var(--line)}
@@ -474,7 +478,10 @@
         <button class="seg-btn" data-p="1y" role="tab">Year</button>
         <button class="seg-btn" data-p="all" role="tab">All time</button>
       </div>
-      <div class="chart-cap" id="chartCap">Since you started investing</div>
+      <div class="cap-row">
+        <div class="chart-cap" id="chartCap">Since you started investing</div>
+        <button class="link-btn cap-btn" onclick="openHist()">History</button>
+      </div>
       <div class="hero-stats">
         <div class="hs"><div class="k">Invested</div><div class="v sensitive" id="totMargin">—</div></div>
         <div class="hs"><div class="k">Last 24 hours</div><div class="v sensitive" id="totDay">—</div></div>
@@ -555,6 +562,17 @@
       <button class="btn ghost" onclick="closeEditBuy()">Cancel</button>
       <button class="btn primary" onclick="saveEditBuy()">Save changes</button>
     </div>
+  </div>
+</div>
+
+<!-- Portfolio history -->
+<div class="overlay" id="histModal" hidden onclick="if(event.target===this)closeHist()">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="histTitle">
+    <div class="grab"></div>
+    <h2 class="sheet-title" id="histTitle">Portfolio history</h2>
+    <p class="note-box" id="histNote"></p>
+    <div id="histBody"></div>
+    <button class="btn ghost" style="width:100%;margin-top:18px" onclick="closeHist()">Close</button>
   </div>
 </div>
 
@@ -749,6 +767,7 @@ let portfolio=[],alerts=[],priceCache={};
 // This is a spot tracker. Older Long/Short (futures) entries are not shown, but they are kept
 // untouched in the cloud so nothing is lost: they are put back whenever the portfolio is saved.
 let parkedFutures=[];
+let history=[],histSyncBusy=false,lastHistSave=0,lastHistJson='[]';
 const isLeveraged=it=>it.posType==='short'||(it.buys||[]).some(b=>(b.leverage||1)>1.05);
 function splitPortfolio(list){
   const spot=[];parkedFutures=[];
@@ -968,6 +987,8 @@ function listenCloud(userId){
     const d=snap.exists()?snap.data():{};
     portfolio=splitPortfolio(d.portfolio);
     alerts=d.alerts||[];
+    history=(Array.isArray(d.history)?d.history:[]).filter(h=>h&&typeof h.d==='string'&&isFinite(h.v)&&isFinite(h.p)&&isFinite(h.i)).sort((a,b)=>a.d<b.d?-1:1);
+    lastHistJson=JSON.stringify(history);
     render();renderAlertBadge();
     const key=openIds().sort().join(',');
     if(portfolio.length&&(firstSnap||key!==lastIdsKey))doRefresh();
@@ -996,7 +1017,7 @@ onAuthStateChanged(auth,user=>{
   }else{
     currentUser=null;
     if(unsub){unsub();unsub=null;}
-    portfolio=[];parkedFutures=[];alerts=[];
+    portfolio=[];parkedFutures=[];alerts=[];history=[];lastHistJson='[]';
     $('mainApp').hidden=true;
     $('loginScreen').hidden=false;
   }
@@ -1111,6 +1132,7 @@ async function doRefresh(manual){
     $('updateTime').textContent='Updated '+new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
     render();
     checkAlerts();
+    syncHistory();
   }catch(e){
     console.error(e);
     $('retryBanner').hidden=false;
@@ -1211,16 +1233,25 @@ function periodStats(){
   const iso0=t0==null?null:isoDay(t0);
 
   // Profit now on everything you have ever bought, including sold positions
-  let profitNow=0,startProfit=0,startCap=0,inflow=0;
+  let profitNow=0,startProfit=0,startCap=0,inflow=0,boughtNow=0;
   const held=[];
   for(const it of portfolio){
     const d=dca(it),p=priceCache[it.coinId]?.usd;
     if(d.qty>EPS&&!(p>0))return{state:'loading',since:first,clipped};
     profitNow+=profitOf(it,d,p);
+    boughtNow+=d.boughtValue;
     for(const b of it.buys||[]){
       if(iso0==null||(b.date||'')>iso0)inflow+=b.qty*(b.price||0)+(b.fee>0?b.fee:0);
     }
     if(iso0!=null){const st=stateOn(it,iso0);if(st)held.push({it,st});}
+  }
+  if(iso0!=null){
+    // Stored daily history is the quickest and most exact source
+    const s0=snapAt(iso0);
+    if(s0){
+      const delta=profitNow-s0.p,cap=s0.v+(boughtNow-s0.i);
+      return{state:'ok',delta,pct:cap>0?delta/cap*100:null,since:first,clipped,days};
+    }
   }
   if(iso0!=null){
     // Coins you already held at the start need their price back then
@@ -1266,6 +1297,159 @@ async function ensureHistory(days,ids){
   }
 }
 window.retryHistory=()=>{histFailAt=0;render();};
+// ── Daily portfolio history ──
+// One snapshot per day: value of what you hold (v), total profit including sold positions (p) and
+// everything you have put in so far (i). The past year is rebuilt from your trades and daily prices,
+// then each day you open the app adds the real number. Days before one year ago cannot be rebuilt,
+// so they are kept as saved.
+const DAY=864e5;
+const r4=v=>Math.round(v*1e4)/1e4;
+function snapshotOn(iso,priceFor){
+  let v=0,p=0,i=0;
+  for(const it of portfolio){
+    const st=stateOn(it,iso);
+    if(!st)continue;
+    let price=0;
+    if(st.qty>EPS){price=priceFor(it.coinId);if(!(price>0))return null;}
+    v+=st.qty*price;p+=profitOf(it,st,price);i+=st.boughtValue;
+  }
+  return{d:iso,v:r4(v),p:r4(p),i:r4(i)};
+}
+function priceOnDay(id,iso){
+  const sr=histCache[id+':365']?.pts;
+  if(!sr)return null;
+  const end=Date.parse(iso+'T23:59:59Z');
+  let best=null;
+  for(const pt of sr){if(pt[0]<=end)best=pt;else break;}
+  return best?best[1]:null;
+}
+function snapAt(iso){
+  const t=Date.parse(iso+'T00:00:00Z');
+  for(let k=history.length-1;k>=0;k--){
+    const h=history[k],dt=(t-Date.parse(h.d+'T00:00:00Z'))/DAY;
+    if(dt>=0)return dt<=3?h:null;
+  }
+  return null;
+}
+async function saveHistory(force){
+  if(!currentUser)return;
+  const json=JSON.stringify(history);
+  if(json===lastHistJson)return;
+  if(!force&&Date.now()-lastHistSave<10*60e3)return;
+  lastHistSave=Date.now();
+  try{
+    await setDoc(doc(db,'portfolios',currentUser.uid),{history},{merge:true});
+    lastHistJson=json;
+  }catch(e){console.error(e);}
+}
+async function syncHistory(){
+  if(!currentUser||histSyncBusy||!portfolio.length)return;
+  const first=firstBuyMs();
+  if(first==null)return;
+  histSyncBusy=true;
+  try{
+    const today=isoDay(Date.now());
+    const startMs=Math.max(first,Date.now()-364*DAY);
+    const have=new Set(history.map(h=>h.d));
+    const missing=[];
+    for(let t=Date.parse(isoDay(startMs)+'T00:00:00Z');isoDay(t)<today;t+=DAY){
+      const d=isoDay(t);
+      if(!have.has(d))missing.push(d);
+    }
+    if(missing.length){
+      const ids=[...new Set(portfolio.map(p=>p.coinId))];
+      if(ids.some(id=>!histCache[id+':365'])){
+        if(histFailAt&&Date.now()-histFailAt<60e3)return;
+        await ensureHistory(365,ids);
+      }
+      if(ids.every(id=>histCache[id+':365'])){
+        for(const d of missing){
+          const snap=snapshotOn(d,id=>priceOnDay(id,d));
+          if(snap){snap.b=1;history.push(snap);}
+        }
+      }
+    }
+    // Today's real number
+    const snap=snapshotOn(today,id=>priceCache[id]?.usd);
+    if(snap){
+      const k=history.findIndex(h=>h.d===today);
+      if(k>=0)history[k]=snap;else history.push(snap);
+    }
+    history.sort((a,b)=>a.d<b.d?-1:1);
+    saveHistory(missing.length>0);
+  }catch(e){console.error(e);}
+  finally{histSyncBusy=false;}
+}
+// A buy or sale changed: drop the saved days from that date on (within the last year) so they get rebuilt
+function afterLedgerChange(from){
+  const floor=isoDay(Date.now()-364*DAY);
+  const cut=from&&from>floor?from:floor;
+  history=history.filter(h=>h.d<cut);
+  saveHistory(true).then(()=>syncHistory());
+}
+const itemFirstDate=it=>{
+  const ds=[...(it.buys||[]),...(it.sells||[])].map(x=>x.date||'');
+  return ds.length?ds.sort()[0]:'';
+};
+
+function historyStats(){
+  const h=history.slice().sort((a,b)=>a.d<b.d?-1:1);
+  const out={n:h.length,first:h[0]?.d||null,best:null,worst:null,drop:null,months:[],estimated:h.some(x=>x.b)};
+  for(let k=1;k<h.length;k++){
+    const a=h[k-1],b=h[k];
+    if(Date.parse(b.d)-Date.parse(a.d)!==DAY)continue;   // only true one-day changes
+    const dp=b.p-a.p,pct=a.v>0?dp/a.v*100:null;
+    if(!out.best||dp>out.best.dp)out.best={d:b.d,dp,pct};
+    if(!out.worst||dp<out.worst.dp)out.worst={d:b.d,dp,pct};
+  }
+  if(h.length){
+    let peak=h[0];
+    for(const x of h){
+      if(x.p>peak.p)peak=x;
+      const dd=peak.p-x.p;
+      if(dd>0&&(!out.drop||dd>out.drop.dd))out.drop={dd,from:peak.d,to:x.d,pct:peak.v>0?dd/peak.v*100:null};
+    }
+  }
+  const keys=[...new Set(h.map(x=>x.d.slice(0,7)))];
+  keys.forEach((m,mi)=>{
+    const idxs=h.map((x,k)=>x.d.slice(0,7)===m?k:-1).filter(k=>k>=0);
+    const end=h[idxs[idxs.length-1]];
+    const start=mi>0?h[h.map((x,k)=>x.d.slice(0,7)===keys[mi-1]?k:-1).filter(k=>k>=0).pop()]:h[idxs[0]];
+    if(start===end)return;
+    const profit=end.p-start.p,cap=start.v+(end.i-start.i);
+    out.months.push({m,profit,pct:cap>0?profit/cap*100:null});
+  });
+  out.months.reverse();
+  return out;
+}
+const dayLabel=iso=>new Date(iso+'T00:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
+const monthLabel=m=>new Date(m+'-01T00:00:00Z').toLocaleDateString('en-US',{month:'short',year:'numeric',timeZone:'UTC'});
+window.openHist=()=>{
+  syncHistory();
+  const st=historyStats();
+  const row=(label,val,cls,sub)=>`<div class="risk-row"><span>${label}</span><b class="sensitive ${cls||''}">${val}</b><small>${sub||''}</small></div>`;
+  let html='';
+  if(st.n<2){
+    html=`<div class="empty" style="padding:24px 8px"><h3>History is building</h3><p>It rebuilds the past year from your trades and daily prices, then adds a new day each time you open the app.</p></div>`;
+  }else{
+    html+='<div class="h-sec">Highlights</div><div class="risk">';
+    html+=st.best?row('Best day',cPnl(st.best.dp),sgnCls(st.best.dp),`${dayLabel(st.best.d)}${st.best.pct!=null?' · '+fPctS(st.best.pct):''}`):row('Best day','—','','Needs two days in a row');
+    html+=st.worst?row('Worst day',cPnl(st.worst.dp),sgnCls(st.worst.dp),`${dayLabel(st.worst.d)}${st.worst.pct!=null?' · '+fPctS(st.worst.pct):''}`):row('Worst day','—','','');
+    html+=st.drop?row('Biggest drop in profit','-'+cPrice(st.drop.dd).replace(/^-/,''),'neg',`${dayLabel(st.drop.from)} to ${dayLabel(st.drop.to)}`):row('Biggest drop in profit','None','','');
+    html+='</div>';
+    if(st.months.length){
+      html+='<div class="h-sec">By month</div><div class="risk">';
+      html+=st.months.slice(0,12).map(x=>row(monthLabel(x.m),cPnl(x.profit),sgnCls(x.profit),x.pct!=null?fPctS(x.pct):'')).join('');
+      html+='</div>';
+    }
+  }
+  $('histBody').innerHTML=html;
+  $('histNote').textContent=st.n?`Tracked since ${dayLabel(st.first)}, ${st.n} days.${st.estimated?' Earlier days are rebuilt from your trades and daily closing prices.':''}`:'';
+  $('histNote').hidden=!st.n;
+  $('histModal').hidden=false;
+};
+window.closeHist=()=>{$('histModal').hidden=true;};
+
 function periodCaption(r){
   const fmt=t=>t==null?'':new Date(t).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
   if(r.state==='loading')return'Loading history…';
@@ -1739,16 +1923,19 @@ window.saveEditBuy=()=>{
   const amt=parseFloat($('editAmt').value);
   const price=parseFloat($('editPrice').value)||0;
   if(!amt||isNaN(amt)||amt<=0){showToast('Enter a quantity above 0','error');return;}
+  const oldDate=b.date||'';
   b.qty=amt;b.price=price;b.leverage=1;b.fee=Math.max(0,parseFloat($('editFee').value)||0);
   b.date=$('editDate').value;
   b.note=$('editNote').value.trim();
   closeEditBuy();
   showToast('Buy updated','success');
   saveCloud();render();
+  afterLedgerChange(oldDate<(b.date||'')?oldDate:(b.date||''));
 };
 window.delBuy=(cardKey,buyId)=>{
   const item=findByKey(cardKey);if(!item)return;
   if(!confirm(item.buys.length===1?`This is the last buy. Remove ${item.name} completely?`:'Delete this buy?'))return;
+  const fromDate=item.buys.length===1?itemFirstDate(item):((item.buys.find(b=>b.id===buyId)||{}).date||'');
   if(item.buys.length===1){
     portfolio=portfolio.filter(p=>keyOf(p)!==cardKey);
     if(openCard===cardKey)openCard=null;
@@ -1759,15 +1946,18 @@ window.delBuy=(cardKey,buyId)=>{
     showToast('Buy deleted','info');
   }
   saveCloud();render();
+  afterLedgerChange(fromDate);
 };
 window.delCoin=cardKey=>{
   const item=findByKey(cardKey);if(!item)return;
   if(!confirm(`Remove ${item.name} and its ${item.buys.length} buy${item.buys.length===1?'':'s'}?`))return;
+  const fromDate=itemFirstDate(item);
   portfolio=portfolio.filter(p=>keyOf(p)!==cardKey);
   if(openCard===cardKey)openCard=null;
   pruneAlerts();renderAlertBadge();
   showToast(`${item.name} removed`,'info');
   saveCloud();render();
+  afterLedgerChange(fromDate);
 };
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -1812,7 +2002,7 @@ $('openAddBtn').addEventListener('click',()=>openModal(null));
 $('cancelBtn').addEventListener('click',()=>closeModal());
 
 // Escape closes whichever sheet is open
-const sheetClosers={sellModal:()=>closeSell(),riskModal:()=>closeRisk(),alertModal:()=>closeAlerts(),editBuyModal:()=>closeEditBuy(),modal:()=>closeModal(),userMenu:()=>closeUserMenu()};
+const sheetClosers={histModal:()=>closeHist(),sellModal:()=>closeSell(),riskModal:()=>closeRisk(),alertModal:()=>closeAlerts(),editBuyModal:()=>closeEditBuy(),modal:()=>closeModal(),userMenu:()=>closeUserMenu()};
 document.addEventListener('keydown',e=>{
   if(e.key!=='Escape')return;
   for(const id of Object.keys(sheetClosers)){if(!$(id).hidden){sheetClosers[id]();break;}}
@@ -1965,6 +2155,7 @@ $('saveBtn').addEventListener('click',()=>{
   openCard=selCoin.id+'-'+posType;
   showToast(`${selCoin.name} buy recorded`,'success');
   saveCloud();
+  afterLedgerChange(date||'');
   closeModal();
   render();
   doRefresh();
@@ -2045,13 +2236,16 @@ window.saveSell=()=>{
   closeSell();
   showToast(closedNow?`${item.name} closed · ${fPnl(real)} realized`:`${fNum(q)} ${item.symbol} sold · ${fPnl(real)} realized`,real>=0?'success':'info',4500);
   saveCloud();render();
+  afterLedgerChange($('sellDate').value||'');
 };
 window.delSell=(cardKey,sellId)=>{
   const item=findByKey(cardKey);if(!item)return;
   if(!confirm('Delete this sale? Your holding goes back up by that amount.'))return;
+  const fromDate=((item.sells||[]).find(x=>x.id===sellId)||{}).date||'';
   item.sells=(item.sells||[]).filter(x=>x.id!==sellId);
   showToast('Sale deleted','info');
   saveCloud();render();doRefresh();
+  afterLedgerChange(fromDate);
 };
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
