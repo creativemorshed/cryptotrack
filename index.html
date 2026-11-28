@@ -420,6 +420,18 @@
           </div>
         </div>
         <div class="setting">
+          <span class="k">Show amounts in</span>
+          <div class="seg" id="curSeg">
+            <button class="seg-btn" data-cur="USD">USD</button>
+            <button class="seg-btn" data-cur="BDT">BDT (৳)</button>
+          </div>
+        </div>
+        <div class="setting" id="rateRow" hidden>
+          <label class="k" for="rateInput">Taka per $1</label>
+          <input class="input mini" id="rateInput" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Auto" style="width:110px"/>
+        </div>
+        <p class="note-box" id="rateNote" hidden></p>
+        <div class="setting">
           <label class="k" for="feePct">Default trading fee (%)</label>
           <input class="input mini" id="feePct" type="number" inputmode="decimal" step="0.01" min="0" max="10" placeholder="0" style="width:96px"/>
         </div>
@@ -847,6 +859,23 @@ function fPrice(v){
   return s+'$'+a.toFixed(2);
 }
 const fPnl=v=>v==null||isNaN(v)?'—':(v>0?'+':'')+fPrice(v);
+// ── Display currency. Prices and amounts you type are always in USD; BDT only changes how
+// balances and profit are shown on the main screen, using a market rate or your own rate.
+let cur=store.get('ct-cur','USD');if(cur!=='USD'&&cur!=='BDT')cur='USD';
+let autoRate=null;try{autoRate=JSON.parse(store.get('ct-rate-auto','null'));}catch{}
+const manualRate=()=>{const v=parseFloat(store.get('ct-rate','')||'');return v>0?v:null;};
+const curRate=()=>cur==='USD'?1:(manualRate()||(autoRate&&autoRate.v>0?autoRate.v:null));
+function fTaka(v){
+  const a=Math.abs(v),s=v<0?'-':'';
+  if(a>=1000)return s+'৳'+Math.round(a).toLocaleString('en-IN');
+  if(a>=1)return s+'৳'+a.toFixed(2);
+  return s+'৳'+a.toFixed(4);
+}
+// Converted versions used on the main screen
+const useTaka=()=>cur==='BDT'&&curRate()>0;
+const cUSD=v=>v==null||isNaN(v)?'—':useTaka()?(v===0?'৳0.00':fTaka(v*curRate())):fUSD(v);
+const cPrice=v=>v==null||isNaN(v)?'—':useTaka()?(v===0?'৳0.00':fTaka(v*curRate())):fPrice(v);
+const cPnl=v=>v==null||isNaN(v)?'—':(v>0?'+':'')+cPrice(v);
 const fPct=v=>v==null||isNaN(v)?'—':v.toFixed(2)+'%';
 const fPctS=v=>v==null||isNaN(v)?'—':(v>0?'+':'')+v.toFixed(2)+'%';
 function fNum(v){
@@ -1036,7 +1065,19 @@ async function fetchWithRetry(url,attempt=0){
   }
 }
 
+async function ensureRate(){
+  if(cur!=='BDT'||manualRate())return;
+  if(autoRate&&Date.now()-autoRate.t<30*60e3)return;
+  try{
+    const j=await fetchWithRetry('https://api.coingecko.com/api/v3/simple/price?ids=tether&vs_currencies=bdt');
+    const v=j?.tether?.bdt;
+    if(!(v>0))throw new Error('No BDT rate');
+    autoRate={v,t:Date.now()};store.set('ct-rate-auto',JSON.stringify(autoRate));
+  }catch(e){console.error(e);if(!autoRate)showToast("Couldn't get the BDT rate. Showing USD for now, or set your own rate in the menu.",'warning',6000);}
+  syncCurControls();render();
+}
 async function doRefresh(manual){
+  ensureRate();
   const ids=openIds();
   if(!ids.length)return;
   if(refreshing){pendingRefresh=true;return;}
@@ -1240,6 +1281,27 @@ function fitHeroValue(){
   let size=48;el.style.fontSize=size+'px';
   while(el.scrollWidth>el.clientWidth&&size>24){size-=2;el.style.fontSize=size+'px';}
 }
+function syncCurControls(){
+  document.querySelectorAll('#curSeg .seg-btn').forEach(b=>b.classList.toggle('on',b.dataset.cur===cur));
+  $('rateRow').hidden=cur!=='BDT';
+  const note=$('rateNote'),m=manualRate();
+  note.hidden=cur!=='BDT';
+    note.textContent=m?`Using your rate: ৳${m} per $1. Prices you type stay in USD.`
+    :autoRate?`Using the market rate, ৳${autoRate.v.toFixed(2)} per $1. Leave blank for auto. Prices you type stay in USD.`
+    :'Loading the market rate… Prices you type stay in USD.';
+}
+$('curSeg').addEventListener('click',e=>{
+  const b=e.target.closest('.seg-btn');if(!b||b.dataset.cur===cur)return;
+  cur=b.dataset.cur;store.set('ct-cur',cur);
+  syncCurControls();render();ensureRate();
+});
+$('rateInput').value=manualRate()||'';
+$('rateInput').addEventListener('input',e=>{
+  const v=parseFloat(e.target.value);
+  store.set('ct-rate',v>0?String(v):'');
+  syncCurControls();render();ensureRate();
+});
+syncCurControls();
 let resizeTO=null;
 window.addEventListener('resize',()=>{clearTimeout(resizeTO);resizeTO=setTimeout(fitHeroValue,150);});
 
@@ -1335,8 +1397,8 @@ function render(){
   const balance=marginSum+totalPnL;
 
   // Hero
-  $('totalValue').textContent=fUSD(balance);
-  $('totMargin').textContent=fUSD(marginSum);
+  $('totalValue').textContent=cUSD(balance);
+  $('totMargin').textContent=cUSD(marginSum);
   let day=0,dayOK=false;
   opens.forEach(it=>{
     const pc=priceCache[it.coinId];
@@ -1345,19 +1407,19 @@ function render(){
     day+=now-prev;dayOK=true;
   });
   const dayEl=$('totDay');
-  dayEl.textContent=dayOK?fPnl(day):'—';
+  dayEl.textContent=dayOK?cPnl(day):'—';
   dayEl.className='v sensitive '+(dayOK?sgnCls(day):'');
   const anySells=portfolio.some(it=>(it.sells||[]).length);
   const realizedTotal=portfolio.reduce((sum,it)=>sum+dca(it).realized,0);
   const realEl=$('totRealized');
-  realEl.textContent=anySells?fPnl(realizedTotal):'—';
+  realEl.textContent=anySells?cPnl(realizedTotal):'—';
   realEl.className='v sensitive '+(anySells?sgnCls(realizedTotal):'');
   // The red/green figure beside the balance follows the selected period
   const res=periodStats();
   const pOK=res.state==='ok',pd=res.delta,pp=res.pct;
   const pill=$('totPnl');
   pill.className='delta sensitive '+(pOK?sgnCls(pd):'flat');
-  pill.innerHTML=pOK?`<span class="d-arrow">${ic(pd>=0?'long':'short',24)}</span><span class="d-txt"><span class="d-amt">${fPnl(pd)}</span><span class="d-pct">${fPctS(pp)}</span></span>`:'<span class="d-txt"><span class="d-amt">—</span></span>';
+  pill.innerHTML=pOK?`<span class="d-arrow">${ic(pd>=0?'long':'short',24)}</span><span class="d-txt"><span class="d-amt">${cPnl(pd)}</span><span class="d-pct">${fPctS(pp)}</span></span>`:'<span class="d-txt"><span class="d-amt">—</span></span>';
   $('chartCap').innerHTML=periodCaption(res);
   fitHeroValue();
 
@@ -1368,7 +1430,7 @@ function render(){
     const n=$(prefix+'Name'),p=$(prefix+'Pct'),sub=$(prefix+'Sub');
     if(!x){n.textContent='—';p.textContent='';p.className='tile-p';sub.textContent=ranked.length?'Only one coin so far':'Waiting for prices';return;}
     n.textContent=x.it.name;
-    p.textContent=`${fPctS(x.m.pct)}${x.m.pnl!=null?' · '+fPnl(x.m.pnl):''}`;
+    p.textContent=`${fPctS(x.m.pct)}${x.m.pnl!=null?' · '+cPnl(x.m.pnl):''}`;
     p.className='tile-p sensitive '+sgnCls(x.m.pct);
     sub.textContent=fNum(dca(x.it).qty)+' '+x.it.symbol;
   };
@@ -1402,7 +1464,7 @@ function closedGroupHTML(items){
     <button class="group-head" aria-expanded="${open}" onclick="toggleSection('closed')">
       <span class="g-mark">${ic('closed',18)}</span>
       <span><span class="g-name">Closed</span><span class="g-sub">${items.length} ${items.length===1?'position':'positions'}</span></span>
-      <span class="g-val"><b class="sensitive ${sgnCls(real)}">${fPnl(real)}</b><span class="g-sub">realized</span></span>
+      <span class="g-val"><b class="sensitive ${sgnCls(real)}">${cPnl(real)}</b><span class="g-sub">realized</span></span>
       <span class="g-chev">${ic('chevron',18)}</span>
     </button>
     <div class="group-body"${open?'':' hidden'}>${items.map(it=>coinHTML(it,portfolio.indexOf(it))).join('')}</div>
@@ -1411,7 +1473,7 @@ function closedGroupHTML(items){
 
 function levelRow(label,price,hit,p){
   const off=p>0?(price-p)/p*100:null;
-  return`<div class="risk-row"><span>${label}</span><b class="sensitive">${fUSD(price)}</b><small>${hit?'Triggered':off==null?'':fPctS(off)+' from price'}</small></div>`;
+  return`<div class="risk-row"><span>${label}</span><b class="sensitive">${cUSD(price)}</b><small>${hit?'Triggered':off==null?'':fPctS(off)+' from price'}</small></div>`;
 }
 
 function coinHTML(item,idx){
@@ -1437,8 +1499,8 @@ function coinHTML(item,idx){
     return`<div class="buy">
       <span class="buy-n">${bi+1}</span>
       <div class="buy-info">
-        <div class="buy-main"><span class="sensitive">${fNum(b.qty)} ${esc(item.symbol)}</span><span class="sensitive">${p>0?fPrice(p*b.qty):'—'}</span></div>
-        <div class="buy-sub"><span>${b.price>0?'Bought at '+fUSD(b.price):'No buy price'}${b.fee>0?` · fee ${fUSD(b.fee)}`:''}</span>${bPnl!==null?`<span class="${sgnCls(bPnl)} sensitive">${fPctS(bPnl)}</span>`:''}</div>
+        <div class="buy-main"><span class="sensitive">${fNum(b.qty)} ${esc(item.symbol)}</span><span class="sensitive">${p>0?cPrice(p*b.qty):'—'}</span></div>
+        <div class="buy-sub"><span>${b.price>0?'Bought at '+cUSD(b.price):'No buy price'}${b.fee>0?` · fee ${cUSD(b.fee)}`:''}</span>${bPnl!==null?`<span class="${sgnCls(bPnl)} sensitive">${fPctS(bPnl)}</span>`:''}</div>
         ${extra?`<div class="buy-sub"><span>${extra}</span></div>`:''}
       </div>
       <button class="ibtn" aria-label="Edit buy" onclick="openEditBuy('${esc(key)}','${esc(b.id)}')">${ic('pencil',16)}</button>
@@ -1453,8 +1515,8 @@ function coinHTML(item,idx){
     return`<div class="buy">
       <span class="buy-n">S${si+1}</span>
       <div class="buy-info">
-        <div class="buy-main"><span class="sensitive">${fNum(sl.qty)} ${esc(item.symbol)}</span><span class="sensitive">${fPrice(sl.qty*sl.price)}</span></div>
-        <div class="buy-sub"><span>Sold at ${fUSD(sl.price)}${sl.fee>0?` · fee ${fUSD(sl.fee)}`:''}</span>${real!=null?`<span class="${sgnCls(real)} sensitive">${fPnl(real)}</span>`:''}</div>
+        <div class="buy-main"><span class="sensitive">${fNum(sl.qty)} ${esc(item.symbol)}</span><span class="sensitive">${cPrice(sl.qty*sl.price)}</span></div>
+        <div class="buy-sub"><span>Sold at ${cUSD(sl.price)}${sl.fee>0?` · fee ${cUSD(sl.fee)}`:''}</span>${real!=null?`<span class="${sgnCls(real)} sensitive">${cPnl(real)}</span>`:''}</div>
         ${extra?`<div class="buy-sub"><span>${extra}</span></div>`:''}
       </div>
       <span class="ibtn"></span>
@@ -1468,12 +1530,12 @@ function coinHTML(item,idx){
   if(!closed&&item.tp>0)riskRows.push(levelRow('Take-profit',item.tp,item.tpHit,p));
 
   const statsHTML=closed
-    ?`<div><div class="k">Entry value</div><div class="v sensitive">${fUSD(d.boughtValue)}</div></div>
-       <div><div class="k">Exit value</div><div class="v sensitive">${fUSD(d.soldValue)}</div></div>
-       <div><div class="k">Realized</div><div class="v sensitive ${sgnCls(d.realized)}">${fPnl(d.realized)}</div></div>`
-    :`<div><div class="k">Avg buy</div><div class="v sensitive">${avg>0?fUSD(avg):'—'}</div></div>
-       <div><div class="k">Invested</div><div class="v sensitive">${margin>0?fUSD(margin):'—'}</div></div>
-       <div><div class="k">Profit / loss</div><div class="v sensitive ${pnl!=null?sgnCls(pnl):''}">${pnl!=null?fPnl(pnl):'—'}</div></div>`;
+    ?`<div><div class="k">Entry value</div><div class="v sensitive">${cUSD(d.boughtValue)}</div></div>
+       <div><div class="k">Exit value</div><div class="v sensitive">${cUSD(d.soldValue)}</div></div>
+       <div><div class="k">Realized</div><div class="v sensitive ${sgnCls(d.realized)}">${cPnl(d.realized)}</div></div>`
+    :`<div><div class="k">Avg buy</div><div class="v sensitive">${avg>0?cUSD(avg):'—'}</div></div>
+       <div><div class="k">Invested</div><div class="v sensitive">${margin>0?cUSD(margin):'—'}</div></div>
+       <div><div class="k">Profit / loss</div><div class="v sensitive ${pnl!=null?sgnCls(pnl):''}">${pnl!=null?cPnl(pnl):'—'}</div></div>`;
 
   return`<article class="coin${expanded?' open':''}" style="--c:${color}" data-key="${esc(key)}">
     <button class="coin-head" aria-expanded="${expanded}" onclick="toggleCard('${esc(key)}')">
@@ -1485,18 +1547,18 @@ function coinHTML(item,idx){
       ${closed?'<span class="sp"></span>':sparkHTML(pc.spark)}
       <span class="coin-num">
         ${closed
-          ?`<span class="coin-val sensitive ${sgnCls(d.realized)}">${fPnl(d.realized)}</span><span class="coin-meta">Realized</span>`
-          :`<span class="coin-val sensitive">${priceLoaded?fPrice(margin+(pnl||0)):'<span class="price-loading">Loading…</span>'}</span>
+          ?`<span class="coin-val sensitive ${sgnCls(d.realized)}">${cPnl(d.realized)}</span><span class="coin-meta">Realized</span>`
+          :`<span class="coin-val sensitive">${priceLoaded?cPrice(margin+(pnl||0)):'<span class="price-loading">Loading…</span>'}</span>
             ${pnl!==null?`<span class="pill ${sgnCls(pnl)} sensitive">${fPctS(pnlPct)}</span>`:''}`}
       </span>
     </button>
     <div class="coin-body"${expanded?'':' hidden'}>
-      ${closed?'':`<div class="price-line"><span>Price <b>${priceLoaded?fUSD(p):'—'}</b></span>${ch24!=null?`<span class="${sgnCls(ch24)}">${fPctS(ch24)} in 24h</span>`:''}</div>`}
+      ${closed?'':`<div class="price-line"><span>Price <b>${priceLoaded?cUSD(p):'—'}</b></span>${ch24!=null?`<span class="${sgnCls(ch24)}">${fPctS(ch24)} in 24h</span>`:''}</div>`}
       <div class="stats">${statsHTML}</div>
-      ${d.fees>0?`<div class="realized-line"><span>Fees paid</span><b class="sensitive">${fUSD(d.fees)}</b></div>`:''}
-      ${!closed&&d.soldQty>0?`<div class="realized-line"><span>Realized so far</span><b class="sensitive ${sgnCls(d.realized)}">${fPnl(d.realized)}</b></div>`:''}
+      ${d.fees>0?`<div class="realized-line"><span>Fees paid</span><b class="sensitive">${cUSD(d.fees)}</b></div>`:''}
+      ${!closed&&d.soldQty>0?`<div class="realized-line"><span>Realized so far</span><b class="sensitive ${sgnCls(d.realized)}">${cPnl(d.realized)}</b></div>`:''}
       ${riskRows.length?`<div class="risk">${riskRows.join('')}</div>`:''}
-      ${myAlerts.length?`<div class="alerts-row"><span class="k">Alerts</span>${myAlerts.map(a=>`<span class="chip">${a.dir==='above'?'Above':'Below'} ${fUSD(a.price)}<button aria-label="Remove alert" onclick="delAlert('${esc(a.id)}')">${ic('x',12)}</button></span>`).join('')}</div>`:''}
+      ${myAlerts.length?`<div class="alerts-row"><span class="k">Alerts</span>${myAlerts.map(a=>`<span class="chip">${a.dir==='above'?'Above':'Below'} ${cUSD(a.price)}<button aria-label="Remove alert" onclick="delAlert('${esc(a.id)}')">${ic('x',12)}</button></span>`).join('')}</div>`:''}
       <div class="buys-head"><span>Buy history (${count})</span></div>
       ${buyRows}
       ${sells.length?`<div class="buys-head"><span>Sell history (${sells.length})</span></div>${sellRows}`:''}
