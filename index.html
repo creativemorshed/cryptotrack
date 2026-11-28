@@ -356,8 +356,17 @@
     .notif-row{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--raised);border-radius:var(--r-md);padding:10px 12px;margin:4px 0 16px;font-size:13px;color:var(--sub)}
 
     /* ───────── Sort, filter, risk, sell ───────── */
-    .toolbar{display:flex;align-items:center;gap:10px;padding:0 0 12px 16px}
-    .sortsel{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:500;color:var(--muted);flex-shrink:0}
+    .toolbar{display:flex;align-items:center;gap:10px;padding:0 0 8px 16px}
+    .colhead{display:flex;align-items:center;gap:18px;padding:0 16px 8px}
+    .ch-gap{flex:1}
+    .ch-btn{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:500;color:var(--muted);padding:6px 0}
+    .ch-btn.on{color:var(--text);font-weight:600}
+    .ch-ar{width:8px;height:14px;display:inline-block;position:relative}
+    .ch-ar::before,.ch-ar::after{content:"";position:absolute;left:0;border-left:4px solid transparent;border-right:4px solid transparent;opacity:.45}
+    .ch-ar::before{top:0;border-bottom:5px solid currentColor}
+    .ch-ar::after{bottom:0;border-top:5px solid currentColor}
+    .ch-btn.on.asc .ch-ar::before,.ch-btn.on.desc .ch-ar::after{opacity:1}
+    .ch-btn.on.asc .ch-ar::after,.ch-btn.on.desc .ch-ar::before{opacity:.2}
     .input.mini{height:34px;width:auto;border-radius:10px;font-size:13px;font-weight:600;padding:0 26px 0 10px;background-position:calc(100% - 14px) 14px,calc(100% - 9px) 14px}
     .chips{display:flex;gap:6px;overflow-x:auto;flex:1;min-width:0;padding:2px 20px 2px 2px;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent)}
     .chips::-webkit-scrollbar{display:none}
@@ -518,16 +527,14 @@
     </div>
 
     <div class="toolbar" id="toolbar" hidden>
-      <label class="sortsel"><span>Sort</span>
-        <select class="input mini" id="sortSel" aria-label="Sort positions">
-          <option value="value">Value</option>
-          <option value="pct">Profit %</option>
-          <option value="pnl">Profit $</option>
-          <option value="day">24h change</option>
-          <option value="name">Name</option>
-        </select>
-      </label>
       <div class="chips" id="filterChips" aria-label="Filter positions"></div>
+    </div>
+
+    <div class="colhead" id="colHead" hidden>
+      <button class="ch-btn" data-k="name" aria-label="Sort by name"><span>Name</span><i class="ch-ar"></i></button>
+      <span class="ch-gap"></span>
+      <button class="ch-btn" data-k="value" aria-label="Sort by value"><span>Value</span><i class="ch-ar"></i></button>
+      <button class="ch-btn" data-k="pct" aria-label="Sort by profit percent"><span>Profit %</span><i class="ch-ar"></i></button>
     </div>
 
     <div class="banner" id="retryBanner" hidden>
@@ -785,7 +792,9 @@ try{Object.assign(groupOpen,JSON.parse(store.get('ct-groups','{}')))}catch{}
 let refreshSecs=parseInt(store.get('ct-refresh','120'),10);if(isNaN(refreshSecs))refreshSecs=120;
 let themePref=store.get('ct-theme','system');
 let sortKey=store.get('ct-sort','value'),filterKey=store.get('ct-filter','all');
-if(!['value','pct','pnl','day','name'].includes(sortKey))sortKey='value';
+if(!['value','pct','name'].includes(sortKey))sortKey='value';
+let sortDir=store.get('ct-dir',sortKey==='name'?'asc':'desc');
+if(sortDir!=='asc')sortDir='desc';
 let refreshTimer=null,refreshing=false,pendingRefresh=false,lastUpdate=0,lastIdsKey='',firstSnap=true;
 let period=store.get('ct-period','all');
 if(!['1w','1m','1y','all'].includes(period))period='all';
@@ -1533,13 +1542,22 @@ function applyFilter(items){
   }
 }
 function sortItems(items){
-  if(sortKey==='name')return items.slice().sort((a,b)=>a.name.localeCompare(b.name));
+  const k=sortDir==='asc'?1:-1;
   return items.slice().sort((a,b)=>{
+    if(sortKey==='name')return k*a.name.localeCompare(b.name);
     const x=metricsOf(a)[sortKey],y=metricsOf(b)[sortKey];
     if(x==null&&y==null)return 0;
-    if(x==null)return 1;
+    if(x==null)return 1;      // unknown values always last
     if(y==null)return -1;
-    return y-x;
+    return k*(x-y);
+  });
+}
+function renderColHead(n){
+  $('colHead').hidden=n<2;
+  $('colHead').querySelectorAll('.ch-btn').forEach(b=>{
+    const on=b.dataset.k===sortKey;
+    b.classList.toggle('on',on);b.classList.toggle('asc',on&&sortDir==='asc');b.classList.toggle('desc',on&&sortDir==='desc');
+    if(on)b.setAttribute('aria-sort',sortDir==='asc'?'ascending':'descending');else b.removeAttribute('aria-sort');
   });
 }
 function filterCount(f,opens,closeds){
@@ -1635,6 +1653,7 @@ function render(){
   // Positions: filter, sort, group
   renderToolbar(opens,closeds);
   const shown=sortItems(applyFilter(opens));
+  renderColHead(shown.length);
   let html='';
   if(shown.length)html+=`<div class="holdings">${shown.map(it=>coinHTML(it,portfolio.indexOf(it))).join('')}</div>`;
   if((filterKey==='all'||filterKey==='closed')&&closeds.length)html+=closedGroupHTML(closeds);
@@ -2316,8 +2335,15 @@ $('filterChips').addEventListener('click',e=>{
   if(!b||b.disabled)return;
   setFilter(b.dataset.f);
 });
-$('sortSel').value=sortKey;
-$('sortSel').addEventListener('change',e=>{sortKey=e.target.value;store.set('ct-sort',sortKey);render();});
+$('colHead').addEventListener('click',e=>{
+  const b=e.target.closest('.ch-btn');
+  if(!b)return;
+  const k=b.dataset.k;
+  if(k===sortKey)sortDir=sortDir==='asc'?'desc':'asc';   // same column: flip
+  else{sortKey=k;sortDir=k==='name'?'asc':'desc';}        // new column: sensible default
+  store.set('ct-sort',sortKey);store.set('ct-dir',sortDir);
+  render();
+});
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // Start
