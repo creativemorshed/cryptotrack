@@ -10,6 +10,7 @@
   <meta name="apple-mobile-web-app-title" content="CryptoTrack"/>
   <title>CryptoTrack</title>
   <link rel="manifest" href="manifest.json"/>
+  <link rel="icon" type="image/png" href="icons/icon-192.png"/>
   <link rel="apple-touch-icon" href="icons/icon-192.png"/>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
@@ -101,7 +102,7 @@
     .spinner{width:30px;height:30px;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
     @keyframes spin{to{transform:rotate(360deg)}}
     .login{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:40px 28px calc(40px + var(--bottom))}
-    .mark{width:44px;height:44px;border-radius:14px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center}
+    .mark{width:44px;height:44px;border-radius:14px;object-fit:contain;display:block}
     .login .mark{width:64px;height:64px;border-radius:20px;margin-bottom:28px}
     .login-title{font:700 clamp(40px,13vw,54px)/1 var(--display);letter-spacing:-.03em;margin-bottom:14px}
     .login-sub{font-size:16px;line-height:1.7;color:var(--sub);max-width:300px;margin-bottom:40px}
@@ -115,7 +116,7 @@
     .top{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;padding:calc(var(--top) + 10px) 16px 10px 20px;background:color-mix(in srgb,var(--bg) 88%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom:1px solid transparent;transition:border-color .2s}
     .top.scrolled{border-bottom-color:var(--line)}
     .brand{display:flex;align-items:center;gap:10px;font:700 18px/1 var(--display);letter-spacing:-.02em}
-    .brand .mark{width:32px;height:32px;border-radius:10px}
+    .brand .mark{width:34px;height:34px;border-radius:9px}
     .tools{display:flex;align-items:center;gap:2px}
     .tool{position:relative;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:var(--sub);transition:background .15s,color .15s}
     .tool:hover{background:var(--raised);color:var(--text)}
@@ -425,7 +426,7 @@
 
   <!-- Login -->
   <main class="login" id="loginScreen" hidden>
-    <div class="mark" data-ic="logo" data-size="32"></div>
+    <img class="mark" src="icons/icon-192.png" alt="" width="64" height="64"/>
     <h1 class="login-title">CryptoTrack</h1>
     <p class="login-sub">আপনার crypto portfolio সবসময় সব device-এ sync থাকবে</p>
     <button class="gbtn" id="googleLoginBtn">
@@ -486,7 +487,7 @@
     </div>
 
     <header class="top" id="mainHeader">
-      <div class="brand"><div class="mark" data-ic="logo" data-size="20"></div>CryptoTrack</div>
+      <div class="brand"><img class="mark" src="icons/icon-192.png" alt="" width="32" height="32"/>CryptoTrack</div>
       <div class="tools">
         <button class="tool" id="hideBtn" aria-label="Hide values" onclick="toggleHideValues()"></button>
         <button class="tool" id="alertBtn" aria-label="Price alerts" onclick="openAlerts()"><span data-ic="bell"></span><span class="count-dot" id="alertCount" hidden></span></button>
