@@ -1601,8 +1601,7 @@ function syncCurControls(){
   document.querySelectorAll('#curSeg .seg-btn').forEach(b=>b.classList.toggle('on',b.dataset.cur===cur));
   const note=$('rateNote');
   note.hidden=cur!=='BDT';
-  note.textContent=autoRate?`Using the live market rate, ৳${autoRate.v.toFixed(2)} per $1. Prices you type stay in USD.`
-    :'Loading the market rate… Prices you type stay in USD.';
+  note.textContent=autoRate?`Live market rate: ৳${autoRate.v.toFixed(2)} per $1`:'Loading the live market rate…';
 }
 $('curSeg').addEventListener('click',e=>{
   const b=e.target.closest('.seg-btn');if(!b||b.dataset.cur===cur)return;
