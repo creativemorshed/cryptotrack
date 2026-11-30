@@ -367,6 +367,9 @@
     select.input{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 20px) 21px,calc(100% - 15px) 21px;background-size:5px 5px;background-repeat:no-repeat;padding-right:36px}
     .hint{font-size:12px;color:var(--muted);margin-top:5px}
     .hint.err{color:var(--loss)}
+    .pct-in{position:relative}
+    .pct-in .input{padding-right:30px}
+    .pct-in span{position:absolute;right:13px;top:50%;transform:translateY(-50%);font-weight:600;color:var(--muted);pointer-events:none}
     .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
     .row2>*{min-width:0}
     .btns{display:flex;gap:10px;margin-top:8px}
@@ -729,11 +732,17 @@
           <button class="seg-btn" data-dir="below">Drops below</button>
         </div>
       </div>
-      <div class="field">
-        <label class="label" for="alPrice">Target price (USD)</label>
-        <input class="input" id="alPrice" type="number" inputmode="decimal" step="any" min="0" placeholder="0.00"/>
-        <div class="hint" id="alHint"></div>
+      <div class="row2">
+        <div class="field">
+          <label class="label" for="alPrice">Target price (USD)</label>
+          <input class="input" id="alPrice" type="number" inputmode="decimal" step="any" min="0" placeholder="0.00"/>
+        </div>
+        <div class="field">
+          <label class="label" for="alPct">Or every (%)</label>
+          <div class="pct-in"><input class="input" id="alPct" type="number" inputmode="decimal" step="any" min="0" max="100" placeholder="10"/><span>%</span></div>
+        </div>
       </div>
+      <div class="hint" id="alHint"></div>
     </div>
     <div class="notif-row" id="notifRow"></div>
     <div class="btns">
@@ -1851,7 +1860,7 @@ function coinHTML(item,idx){
       ${d.fees>0?`<div class="realized-line"><span>Fees paid</span><b class="sensitive">${cUSD(d.fees)}</b></div>`:''}
       ${!closed&&d.soldQty>0?`<div class="realized-line"><span>Realized so far</span><b class="sensitive ${sgnCls(d.realized)}">${cPnl(d.realized)}</b></div>`:''}
       ${riskRows.length?`<div class="risk">${riskRows.join('')}</div>`:''}
-      ${myAlerts.length?`<div class="alerts-row"><span class="k">Alerts</span>${myAlerts.map(a=>`<span class="chip">${a.dir==='above'?'Above':'Below'} ${cUSD(a.price)}<button aria-label="Remove alert" onclick="delAlert('${esc(a.id)}')">${ic('x',12)}</button></span>`).join('')}</div>`:''}
+      ${myAlerts.length?`<div class="alerts-row"><span class="k">Alerts</span>${myAlerts.map(a=>`<span class="chip">${a.pct>0?`Every ${a.dir==='above'?'+':'−'}${Number(a.pct)}%`:`${a.dir==='above'?'Above':'Below'} ${cUSD(a.price)}`}<button aria-label="Remove alert" onclick="delAlert('${esc(a.id)}')">${ic('x',12)}</button></span>`).join('')}</div>`:''}
       <div class="buys-head"><span>Buy history (${count})</span></div>
       ${buyRows}
       ${sells.length?`<div class="buys-head"><span>Sell history (${sells.length})</span></div>${sellRows}`:''}
@@ -1904,12 +1913,26 @@ async function notify(title,body,tag){
     else new Notification(title,{body,icon:'icons/icon-192.png',tag});
   }catch(e){console.error(e);}
 }
+// A % alert repeats: each time the price moves that far from the last reference, it notifies
+// and the reference moves to the price at that moment.
+const alNext=a=>a.base*(1+(a.dir==='above'?1:-1)*a.pct/100);
+const alLabel=a=>a.pct>0?`${a.dir==='above'?'+':'−'}${Number(a.pct)}% steps`:`${a.dir==='above'?'above':'below'} ${fUSD(a.price)}`;
 function checkAlerts(){
   let fired=false;
   for(const a of alerts){
     if(!a.active)continue;
     const p=priceCache[a.coinId]?.usd;
     if(p==null)continue;
+    if(a.pct>0){
+      const lvl=alNext(a);
+      if(!(a.dir==='above'?p>=lvl:p<=lvl))continue;
+      const from=a.base;
+      a.base=p;a.count=(a.count||0)+1;a.firedAt=Date.now();a.firedPrice=p;fired=true;
+      const msg=`${a.name} ${a.dir==='above'?'rose':'fell'} ${Number(a.pct)}% to ${fUSD(p)} (from ${fUSD(from)})`;
+      showToast(msg,'warning',9000);
+      notify('Price alert: '+a.symbol,msg,'ct-'+a.id+'-'+a.count);
+      continue;
+    }
     if(!(a.dir==='above'?p>=a.price:p<=a.price))continue;
     a.active=false;a.firedAt=Date.now();a.firedPrice=p;fired=true;
     const msg=`${a.name} is ${a.dir==='above'?'above':'below'} ${fUSD(a.price)} (now ${fUSD(p)})`;
@@ -1933,16 +1956,22 @@ function checkAlerts(){
 }
 function updateAlHint(){
   const cur=priceCache[$('alCoin').value]?.usd;
+  const pct=parseFloat($('alPct').value);
   $('alHint').className='hint';
-  $('alHint').textContent=cur!=null?`Current price: ${fUSD(cur)}`:'';
+  let t=cur!=null?`Current price: ${fUSD(cur)}`:'';
+  if(pct>0&&cur!=null){
+    const first=cur*(1+(alDir==='above'?1:-1)*pct/100);
+    t+=` · You will be notified every time it ${alDir==='above'?'rises':'falls'} ${Number(pct)}%. First at ${fUSD(first)}.`;
+  }
+  $('alHint').textContent=t;
 }
 function setAlErr(msg){$('alHint').className='hint err';$('alHint').textContent=msg;}
 function renderAlertList(){
   const list=alerts.slice().sort((a,b)=>(b.active-a.active)||((b.created||0)-(a.created||0)));
   $('alertList').innerHTML=list.length?list.map(a=>{
     const when=a.firedAt?new Date(a.firedAt).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
-    return`<div class="al-item"><div class="al-txt"><b>${esc(a.name)}</b> ${a.dir==='above'?'above':'below'} ${fUSD(a.price)}<span class="al-st">${a.active?'Waiting for the price':'Triggered '+when}</span></div><button class="ibtn del" aria-label="Remove alert" onclick="delAlert('${esc(a.id)}')">${ic('trash',16)}</button></div>`;
-  }).join(''):'<p class="al-empty">No alerts yet. Pick a coin and a target price below.</p>';
+    return`<div class="al-item"><div class="al-txt"><b>${esc(a.name)}</b> ${alLabel(a)}<span class="al-st">${a.pct>0?`Next ${a.dir==='above'?'above':'below'} ${fUSD(alNext(a))}${a.count?` · triggered ${a.count}× (last ${when})`:''}`:a.active?'Waiting for the price':'Triggered '+when}</span></div><button class="ibtn del" aria-label="Remove alert" onclick="delAlert('${esc(a.id)}')">${ic('trash',16)}</button></div>`;
+  }).join(''):'<p class="al-empty">No alerts yet. Pick a coin and a target price or a % step below.</p>';
 }
 function renderNotifRow(){
   const row=$('notifRow');
@@ -1963,6 +1992,9 @@ $('alDir').addEventListener('click',e=>{
   updateAlHint();
 });
 $('alCoin').addEventListener('change',updateAlHint);
+// price and % are alternatives: typing in one clears the other
+$('alPrice').addEventListener('input',()=>{if($('alPrice').value)$('alPct').value='';updateAlHint();});
+$('alPct').addEventListener('input',()=>{if($('alPct').value)$('alPrice').value='';updateAlHint();});
 window.openAlerts=coinId=>{
   if(!openItems().length){showToast('Add an open position first, then set an alert for it.','info');return;}
   const seen=new Set(),coins=[];
@@ -1971,24 +2003,33 @@ window.openAlerts=coinId=>{
   if(coinId)$('alCoin').value=coinId;
   alDir='above';
   document.querySelectorAll('#alDir .seg-btn').forEach(x=>x.classList.toggle('on',x.dataset.dir==='above'));
-  $('alPrice').value='';
+  $('alPrice').value='';$('alPct').value='';
   updateAlHint();renderAlertList();renderNotifRow();
   $('alertModal').hidden=false;
 };
 window.closeAlerts=()=>{$('alertModal').hidden=true;};
 window.addAlert=async()=>{
-  const coinId=$('alCoin').value,price=parseFloat($('alPrice').value);
+  const coinId=$('alCoin').value,price=parseFloat($('alPrice').value),pct=parseFloat($('alPct').value);
   const item=portfolio.find(p=>p.coinId===coinId);
   if(!item){setAlErr('Choose a coin');return;}
-  if(!(price>0)){setAlErr('Enter a target price above 0');return;}
   const cur=priceCache[coinId]?.usd;
-  if(cur!=null){
-    if(alDir==='above'&&price<=cur){setAlErr(`The target must be higher than the current price (${fUSD(cur)})`);return;}
-    if(alDir==='below'&&price>=cur){setAlErr(`The target must be lower than the current price (${fUSD(cur)})`);return;}
+  if(pct>0){
+    if(pct>=100&&alDir==='below'){setAlErr('A drop step must be below 100%');return;}
+    if(pct>1000){setAlErr('Enter a step of 1000% or less');return;}
+    if(!(cur>0)){setAlErr('The price has not loaded yet. Try again in a moment.');return;}
+    if(alerts.some(a=>a.active&&a.coinId===coinId&&a.dir===alDir&&a.pct===pct)){setAlErr('You already have this alert');return;}
+    alerts.push({id:uid(),coinId,symbol:item.symbol,name:item.name,dir:alDir,pct,base:cur,count:0,active:true,created:Date.now()});
+    $('alPct').value='';
+  }else{
+    if(!(price>0)){setAlErr('Enter a target price or a % step');return;}
+    if(cur!=null){
+      if(alDir==='above'&&price<=cur){setAlErr(`The target must be higher than the current price (${fUSD(cur)})`);return;}
+      if(alDir==='below'&&price>=cur){setAlErr(`The target must be lower than the current price (${fUSD(cur)})`);return;}
+    }
+    if(alerts.some(a=>a.active&&a.coinId===coinId&&a.dir===alDir&&a.price===price)){setAlErr('You already have this alert');return;}
+    alerts.push({id:uid(),coinId,symbol:item.symbol,name:item.name,dir:alDir,price,active:true,created:Date.now()});
+    $('alPrice').value='';
   }
-  if(alerts.some(a=>a.active&&a.coinId===coinId&&a.dir===alDir&&a.price===price)){setAlErr('You already have this alert');return;}
-  alerts.push({id:uid(),coinId,symbol:item.symbol,name:item.name,dir:alDir,price,active:true,created:Date.now()});
-  $('alPrice').value='';
   updateAlHint();renderAlertList();renderAlertBadge();render();
   if('Notification' in window&&Notification.permission==='default')Notification.requestPermission().then(renderNotifRow);
   if(await saveCloud())showToast(`Alert set for ${item.name}`,'success');
