@@ -213,10 +213,21 @@
     .tm-chev{transition:transform .2s;color:var(--muted)}
     .tm.open .tm-chev{transform:rotate(180deg)}
     .tm-body{padding:0 14px 8px}
-    .tm-day{margin-top:4px}
-    .tm-dh{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:700;color:var(--sub);padding:12px 0 2px;border-top:1px solid var(--line)}
-    .tm-dh b.pos{color:var(--gain)}.tm-dh b.neg{color:var(--loss)}
-    .tm-day .tm-row{border-top:0;padding:6px 0}
+    .tl{position:relative;padding:4px 0 2px 22px}
+    .tl:before{content:"";position:absolute;left:5px;top:12px;bottom:10px;width:2px;background:var(--line);border-radius:2px}
+    .tl-d{position:relative;margin-bottom:14px}
+    .tl-d:before{content:"";position:absolute;left:-22px;top:3px;width:12px;height:12px;border-radius:50%;background:var(--raised);border:3px solid var(--gain)}
+    .tl-d.l:before{border-color:var(--loss)}
+    .tl-h{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:14px;margin-bottom:2px}
+    .tl-h b.pos{color:var(--gain)}.tl-h b.neg{color:var(--loss)}
+    .tl-t{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 10px;width:100%;text-align:left;padding:7px 0;font-size:13px;color:var(--sub)}
+    .tl-t .a1{font-weight:700;font-size:14px;color:var(--text)}
+    .tl-t .b1{font-weight:700;font-size:14px;text-align:right}
+    .tl-t .a2,.tl-t .b2{font-size:12px;color:var(--muted)}
+    .tl-t .b2{text-align:right;font-weight:600}
+    .tl-t .pos{color:var(--gain)}.tl-t .neg{color:var(--loss)}
+    .tl-act{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--surface);border-radius:10px;padding:8px 10px;margin:0 0 6px;font-size:12px;color:var(--muted)}
+    .tl-act button{font-size:12.5px;font-weight:700;color:var(--loss);padding:4px 8px}
     .tm-sum{margin:14px 0 6px}
     .tm-st{font-size:13px;font-weight:700;margin:0 2px 8px}
     .sm-card{background:var(--surface);border-radius:14px;padding:16px;box-shadow:0 0 0 1px var(--line)}
@@ -236,11 +247,6 @@
     .sm-c b{display:block;font-size:15px;margin-top:2px;white-space:nowrap}
     .sm-c b.pos{color:var(--gain)}.sm-c b.neg{color:var(--loss)}
     .sm-fee{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
-    .tm-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:2px 10px;padding:10px 0;border-top:1px solid var(--line);font-size:13px}
-    .tm-row b{font-weight:600}.tm-row .r{text-align:right;font-weight:700}
-    .tm-row .r.pos{color:var(--gain)}.tm-row .r.neg{color:var(--loss)}
-    .tm-row small{color:var(--muted);font-size:12px}
-    .tm-row small.r{font-weight:500}
     .hero-stats{display:grid;grid-template-columns:repeat(3,1fr);margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
     .hs{min-width:0}
     .hs+.hs{padding-left:12px;border-left:1px solid var(--line)}
@@ -1476,16 +1482,20 @@ function tradeMonths(){
   return out;
 }
 // One block per day (newest first): the day's total, then each trade of that day.
+let tradeSel='';   // trade whose actions (delete) are open
+window.toggleTrade=id=>{tradeSel=tradeSel===id?'':id;openTrades(true);};
 function dayGroups(g){
   const days={};
   g.rows.forEach(r=>(days[r.date]=days[r.date]||[]).push(r));
-  return Object.keys(days).sort().reverse().map(d=>{
+  return`<div class="tl">`+Object.keys(days).sort().reverse().map(d=>{
     const rs=days[d],tot=rs.reduce((a,r)=>a+r.real,0);
-    return`<div class="tm-day"><div class="tm-dh"><span>${dayLabel(d)}</span><b class="sensitive ${sgnCls(tot)}">${cPnl(tot)}</b></div>${rs.map(r=>`<div class="tm-row">
-      <b>${esc(r.symbol)}</b><span class="r sensitive ${sgnCls(r.real)}">${cPnl(r.real)}</span><button class="ibtn del tm-del" aria-label="Delete this sale" onclick="delSell('${esc(r.key)}','${esc(r.id)}')">${ic('trash',16)}</button>
-      <small class="sensitive">Sold ${fNum(r.qty)} at ${cUSD(r.price)}${r.fee>0?' · fee '+cUSD(r.fee):''}</small>${r.pct!=null?`<small class="r sensitive ${sgnCls(r.real)}">${fPctS(r.pct)}</small>`:'<span></span>'}
-    </div>`).join('')}</div>`;
-  }).join('');
+    return`<div class="tl-d${tot<0?' l':''}"><div class="tl-h"><span>${dayLabel(d)}</span><b class="sensitive ${sgnCls(tot)}">${cPnl(tot)}</b></div>${rs.map(r=>`
+      <button class="tl-t" onclick="toggleTrade('${esc(r.id)}')" aria-expanded="${tradeSel===r.id}">
+        <span class="a1">${esc(r.symbol)}</span><span class="b1 sensitive ${sgnCls(r.real)}">${cPnl(r.real)}</span>
+        <span class="a2 sensitive">Sold ${fNum(r.qty)} at ${cUSD(r.price)}</span><span class="b2 sensitive ${sgnCls(r.real)}">${r.pct!=null?fPctS(r.pct):''}</span>
+      </button>
+      ${tradeSel===r.id?`<div class="tl-act"><span class="sensitive">${r.fee>0?'Fee '+cUSD(r.fee):'No fee'}</span><button onclick="delSell('${esc(r.key)}','${esc(r.id)}')">Delete sale</button></div>`:''}`).join('')}</div>`;
+  }).join('')+`</div>`;
 }
 // Month summary goes at the end of the month.
 function monthSummary(g){
