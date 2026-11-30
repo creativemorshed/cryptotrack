@@ -104,7 +104,7 @@
     .login{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:40px 28px calc(40px + var(--bottom))}
     .mark{width:44px;height:44px;border-radius:14px;object-fit:contain;display:block}
     .login .mark{width:64px;height:64px;border-radius:20px;margin-bottom:28px}
-    .login-title{font:700 clamp(40px,13vw,54px)/1 var(--display);letter-spacing:-.03em;margin-bottom:14px}
+    .login-title{font:800 clamp(38px,12vw,50px)/1 var(--body);letter-spacing:-.035em;margin-bottom:14px}
     .login-sub{font-size:16px;line-height:1.7;color:var(--sub);max-width:300px;margin-bottom:40px}
     .gbtn{display:flex;align-items:center;justify-content:center;gap:12px;background:var(--surface);color:var(--text);border-radius:var(--r-md);padding:0 24px;height:54px;font-size:16px;font-weight:600;box-shadow:var(--shadow),0 0 0 1px var(--line);width:100%;max-width:340px;transition:transform .12s}
     .gbtn:active{transform:scale(.98)}
@@ -115,7 +115,7 @@
     /* ───────── Header ───────── */
     .top{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;padding:calc(var(--top) + 10px) 16px 10px 20px;background:color-mix(in srgb,var(--bg) 88%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom:1px solid transparent;transition:border-color .2s}
     .top.scrolled{border-bottom-color:var(--line)}
-    .brand{display:flex;align-items:center;gap:10px;font:700 18px/1 var(--display);letter-spacing:-.02em}
+    .brand{display:flex;align-items:center;gap:10px;font:800 19px/1 var(--body);letter-spacing:-.025em}
     .brand .mark{width:34px;height:34px;border-radius:9px}
     .tools{display:flex;align-items:center;gap:2px}
     .tool{position:relative;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:var(--sub);transition:background .15s,color .15s}
@@ -145,6 +145,14 @@
     .v{font-weight:700;font-size:15px}
     .setting{margin-top:14px}
     .setting .k{display:block;margin-bottom:6px}
+    #rateNote{margin:8px 0 0}
+    .fee-row{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--surface);border-radius:var(--r-md);box-shadow:0 0 0 1px var(--line),0 4px 14px -8px rgba(15,23,42,.25);padding:10px 10px 10px 12px}
+    .fee-l{display:flex;align-items:center;gap:8px;min-width:0}
+    .fee-ic{width:26px;height:26px;border-radius:8px;background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--text);display:grid;place-items:center;font-size:14px;font-weight:800;flex-shrink:0}
+    .fee-t{font-size:13px;font-weight:600;color:var(--text);white-space:nowrap}
+    .fee-in{position:relative;flex-shrink:0}
+    .fee-in .input.mini{width:68px;padding:0 24px 0 8px;text-align:right}
+    .fee-u{position:absolute;right:11px;top:50%;transform:translateY(-50%);font-size:13px;font-weight:600;color:var(--muted);pointer-events:none}
     .pop-card .btn.danger{width:100%;margin-top:16px}
 
     /* ───────── Sync dot ───────── */
@@ -209,11 +217,26 @@
     .tm-dh{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:700;color:var(--sub);padding:12px 0 2px;border-top:1px solid var(--line)}
     .tm-dh b.pos{color:var(--gain)}.tm-dh b.neg{color:var(--loss)}
     .tm-day .tm-row{border-top:0;padding:6px 0}
-    .tm-sum{background:var(--surface);border-radius:10px;padding:12px 12px 6px;margin:12px 0 6px}
-    .tm-st{font-size:13px;font-weight:700;margin-bottom:6px}
-    .tm-sl{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--sub);padding:5px 0}
-    .tm-sl b{font-weight:700;color:var(--text)}.tm-sl b.pos{color:var(--gain)}.tm-sl b.neg{color:var(--loss)}
-    .tm-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:10px 0;border-top:1px solid var(--line);font-size:13px}
+    .tm-sum{margin:14px 0 6px}
+    .tm-st{font-size:13px;font-weight:700;margin:0 2px 8px}
+    .sm-card{background:var(--surface);border-radius:14px;padding:16px;box-shadow:0 0 0 1px var(--line)}
+    .sm-top{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+    .sm-top .k{display:block;margin-bottom:2px}
+    .sm-net{font:700 28px/1.1 var(--display);letter-spacing:-.02em}
+    .sm-net.pos{color:var(--gain)}.sm-net.neg{color:var(--loss)}
+    .sm-n{font-size:12px;color:var(--muted);padding-bottom:4px}
+    .sm-bar{display:flex;gap:3px;height:8px;margin:14px 0 6px}
+    .sm-bar i{display:block;border-radius:99px;min-width:6px}
+    .sm-bar .w{background:var(--gain)}.sm-bar .l{background:var(--loss)}.sm-bar .z{background:var(--line)}
+    .sm-leg{display:flex;justify-content:space-between;font-size:12px;color:var(--sub)}
+    .sm-two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+    .sm-c{border-radius:12px;padding:10px 12px;min-width:0}
+    .sm-c.g{background:color-mix(in srgb,var(--gain) 12%,var(--surface))}.sm-c.l{background:color-mix(in srgb,var(--loss) 11%,var(--surface))}
+    .sm-c .k{display:block}
+    .sm-c b{display:block;font-size:15px;margin-top:2px;white-space:nowrap}
+    .sm-c b.pos{color:var(--gain)}.sm-c b.neg{color:var(--loss)}
+    .sm-fee{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+    .tm-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:2px 10px;padding:10px 0;border-top:1px solid var(--line);font-size:13px}
     .tm-row b{font-weight:600}.tm-row .r{text-align:right;font-weight:700}
     .tm-row .r.pos{color:var(--gain)}.tm-row .r.neg{color:var(--loss)}
     .tm-row small{color:var(--muted);font-size:12px}
@@ -247,9 +270,13 @@
     .lg i{width:8px;height:8px;border-radius:3px}
 
     /* ───────── Positions ───────── */
-    .sect-head{display:flex;align-items:center;justify-content:space-between;padding:26px 20px 12px}
+    .head-card{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--surface);border-radius:18px;box-shadow:0 0 0 1px var(--line),0 8px 20px -14px rgba(15,23,42,.35);padding:10px 10px 10px 16px}
+    .sect-head{margin:24px 16px 12px}
+    .head-card .sheet-title,.head-card .sect-title{margin:0}
+    .head-card .sheet-title{font-size:20px}
+    .trades-head{margin-bottom:14px}
     .sect-title{display:flex;align-items:baseline;gap:8px;font:700 20px/1 var(--display);letter-spacing:-.02em}
-    .sect-title .n{font:500 13px var(--body);color:var(--muted)}
+    .sect-title .n{font:600 12px var(--body);color:var(--sub);background:var(--raised);border-radius:999px;padding:3px 9px;align-self:center}
     .banner{margin:0 16px 12px;background:var(--loss-bg);color:var(--loss);border-radius:var(--r-md);padding:11px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;font-weight:500}
     .banner .btn{background:var(--loss);color:#fff}
     .empty{margin:8px 16px 40px;padding:36px 24px;text-align:center;border-radius:var(--r-lg);border:1.5px dashed var(--line)}
@@ -380,7 +407,6 @@
     .notif-row{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--raised);border-radius:var(--r-md);padding:10px 12px;margin:4px 0 16px;font-size:13px;color:var(--sub)}
 
     /* ───────── Sort, filter, risk, sell ───────── */
-    .toolbar{display:flex;align-items:center;padding:0 16px 8px}
     .colhead{display:flex;align-items:center;gap:18px;padding:0 16px 8px}
     .ch-gap{flex:1}
     .ch-btn{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:500;color:var(--muted);padding:6px 0}
@@ -392,12 +418,6 @@
     .ch-btn.on.asc .ch-ar::before,.ch-btn.on.desc .ch-ar::after{opacity:1}
     .ch-btn.on.asc .ch-ar::after,.ch-btn.on.desc .ch-ar::before{opacity:.2}
     .input.mini{height:34px;width:auto;border-radius:10px;font-size:13px;font-weight:600;padding:0 26px 0 10px;background-position:calc(100% - 14px) 14px,calc(100% - 9px) 14px}
-    .chips{display:flex;gap:6px;overflow-x:auto;flex:1;min-width:0;padding:2px 0;scrollbar-width:none}
-    .chips::-webkit-scrollbar{display:none}
-    .fchip{flex:1 0 auto;height:34px;padding:0 10px;text-align:center;border-radius:999px;background:var(--surface);box-shadow:0 0 0 1px var(--line);font-size:13px;font-weight:600;color:var(--sub);white-space:nowrap}
-    .fchip .n{margin-left:5px;font-weight:500;opacity:.6}
-    .fchip.on{background:var(--text);color:var(--bg);box-shadow:none}
-    .fchip:disabled{opacity:.4;cursor:default}
     .g-val b.pos{color:var(--gain)}.g-val b.neg{color:var(--loss)}
     .coin-val.pos{color:var(--gain)}.coin-val.neg{color:var(--loss)}
     .stats .v.pos,.realized-line b.pos,.risk-row b.pos{color:var(--gain)}
@@ -463,14 +483,10 @@
             <button class="seg-btn" data-cur="BDT">BDT (৳)</button>
           </div>
         </div>
-        <div class="setting" id="rateRow" hidden>
-          <label class="k" for="rateInput">Taka per $1</label>
-          <input class="input mini" id="rateInput" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Auto" style="width:110px"/>
-        </div>
         <p class="note-box" id="rateNote" hidden></p>
-        <div class="setting">
-          <label class="k" for="feePct">Default trading fee (%)</label>
-          <input class="input mini" id="feePct" type="number" inputmode="decimal" step="0.01" min="0" max="10" placeholder="0" style="width:96px"/>
+        <div class="setting fee-row">
+          <label for="feePct" class="fee-l"><span class="fee-ic">%</span><span class="fee-t">Default trading fee</span></label>
+          <div class="fee-in"><input class="input mini" id="feePct" type="number" inputmode="decimal" step="0.01" min="0" max="10" placeholder="Custom" aria-label="Custom default trading fee in percent"/><span class="fee-u">%</span></div>
         </div>
         <div class="setting">
           <label class="k" for="refreshSel">Refresh prices</label>
@@ -545,13 +561,9 @@
       <div class="legend" id="allocLegend" hidden></div>
     </section>
 
-    <div class="sect-head">
+    <div class="sect-head head-card">
       <div class="sect-title">Positions <span class="n" id="holdingsCount"></span></div>
       <button class="btn primary sm" id="openAddBtn"><span data-ic="plus" data-size="16"></span>Add buy</button>
-    </div>
-
-    <div class="toolbar" id="toolbar" hidden>
-      <div class="chips" id="filterChips" aria-label="Filter positions"></div>
     </div>
 
     <div class="colhead" id="colHead" hidden>
@@ -600,7 +612,10 @@
 <div class="overlay" id="tradesModal" hidden onclick="if(event.target===this)closeTrades()">
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="tradesTitle">
     <div class="grab"></div>
-    <h2 class="sheet-title" id="tradesTitle">Monthly trades</h2>
+    <div class="head-card trades-head">
+      <h2 class="sheet-title" id="tradesTitle">Monthly trades</h2>
+      <button class="btn primary sm" id="tradesAddBtn" onclick="openManualSell()"><span data-ic="plus" data-size="16"></span>Add a sale</button>
+    </div>
     <p class="note-box" id="tradesNote"></p>
     <div id="tradesBody"></div>
     <button class="btn ghost" style="width:100%;margin-top:18px" onclick="closeTrades()">Close</button>
@@ -623,6 +638,10 @@
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sellTitle">
     <div class="grab"></div>
     <h2 class="sheet-title" id="sellTitle">Sell</h2>
+    <div class="field" id="sellCoinField" hidden>
+      <label class="label" for="sellCoinSel">Coin</label>
+      <select class="input" id="sellCoinSel"></select>
+    </div>
     <div class="sel">
       <img id="sellImg" src="" alt="" onerror="this.style.display='none'"/>
       <div class="sel-info"><div class="sel-name" id="sellName"></div><div class="sel-price" id="sellMeta"></div></div>
@@ -822,11 +841,9 @@ function splitPortfolio(list){
 let selCoin=null,searchTO=null,openCard=null,currentUser=null,unsub=null;const posType='spot';
 const feePct=()=>Math.max(0,parseFloat(store.get('ct-fee','0'))||0);
 let valuesHidden=false,allocOpen=false,alDir='above';
-let groupOpen={closed:false};
-try{Object.assign(groupOpen,JSON.parse(store.get('ct-groups','{}')))}catch{}
 let refreshSecs=parseInt(store.get('ct-refresh','120'),10);if(isNaN(refreshSecs))refreshSecs=120;
 let themePref=store.get('ct-theme','system');
-let sortKey=store.get('ct-sort','value'),filterKey=store.get('ct-filter','all');
+let sortKey=store.get('ct-sort','value');
 if(!['value','pct','name'].includes(sortKey))sortKey='value';
 let sortDir=store.get('ct-dir',sortKey==='name'?'asc':'desc');
 if(sortDir!=='asc')sortDir='desc';
@@ -926,8 +943,7 @@ const fPnl=v=>v==null||isNaN(v)?'—':(v>0?'+':'')+fPrice(v);
 // balances and profit are shown on the main screen, using a market rate or your own rate.
 let cur=store.get('ct-cur','USD');if(cur!=='USD'&&cur!=='BDT')cur='USD';
 let autoRate=null;try{autoRate=JSON.parse(store.get('ct-rate-auto','null'));}catch{}
-const manualRate=()=>{const v=parseFloat(store.get('ct-rate','')||'');return v>0?v:null;};
-const curRate=()=>cur==='USD'?1:(manualRate()||(autoRate&&autoRate.v>0?autoRate.v:null));
+const curRate=()=>cur==='USD'?1:(autoRate&&autoRate.v>0?autoRate.v:null);   // BDT always uses the live market rate
 function fTaka(v){
   const a=Math.abs(v),s=v<0?'-':'';
   if(a>=1000)return s+'৳'+Math.round(a).toLocaleString('en-IN');
@@ -1131,7 +1147,7 @@ async function fetchWithRetry(url,attempt=0){
 }
 
 async function ensureRate(){
-  if(cur!=='BDT'||manualRate())return;
+  if(cur!=='BDT')return;
   if(autoRate&&Date.now()-autoRate.t<30*60e3)return;
   try{
     const j=await fetchWithRetry('https://api.coingecko.com/api/v3/simple/price?ids=tether&vs_currencies=bdt');
@@ -1452,7 +1468,7 @@ function tradeMonths(){
       const g=map[m];
       g.total+=inf.real;g.fees+=sl.fee>0?sl.fee:0;
       if(inf.real>0)g.wins++;else if(inf.real<0)g.losses++;
-      g.rows.push({date:sl.date,symbol:(it.symbol||it.name||'').toUpperCase(),qty:sl.qty,price:sl.price,real:inf.real,pct:cost>0?inf.real/cost*100:null,fee:sl.fee>0?sl.fee:0});
+      g.rows.push({key:keyOf(it),id:sl.id,date:sl.date,symbol:(it.symbol||it.name||'').toUpperCase(),qty:sl.qty,price:sl.price,real:inf.real,pct:cost>0?inf.real/cost*100:null,fee:sl.fee>0?sl.fee:0});
     }
   }
   const out=Object.values(map).sort((a,b)=>a.m<b.m?1:-1);
@@ -1466,20 +1482,24 @@ function dayGroups(g){
   return Object.keys(days).sort().reverse().map(d=>{
     const rs=days[d],tot=rs.reduce((a,r)=>a+r.real,0);
     return`<div class="tm-day"><div class="tm-dh"><span>${dayLabel(d)}</span><b class="sensitive ${sgnCls(tot)}">${cPnl(tot)}</b></div>${rs.map(r=>`<div class="tm-row">
-      <b>${esc(r.symbol)}</b><span class="r sensitive ${sgnCls(r.real)}">${cPnl(r.real)}</span>
+      <b>${esc(r.symbol)}</b><span class="r sensitive ${sgnCls(r.real)}">${cPnl(r.real)}</span><button class="ibtn del tm-del" aria-label="Delete this sale" onclick="delSell('${esc(r.key)}','${esc(r.id)}')">${ic('trash',16)}</button>
       <small class="sensitive">Sold ${fNum(r.qty)} at ${cUSD(r.price)}${r.fee>0?' · fee '+cUSD(r.fee):''}</small>${r.pct!=null?`<small class="r sensitive ${sgnCls(r.real)}">${fPctS(r.pct)}</small>`:'<span></span>'}
     </div>`).join('')}</div>`;
   }).join('');
 }
 // Month summary goes at the end of the month.
 function monthSummary(g){
-  const n=g.rows.length,best=g.rows.reduce((a,r)=>r.real>a.real?r:a,g.rows[0]),worst=g.rows.reduce((a,r)=>r.real<a.real?r:a,g.rows[0]);
-  const line=(k,v,cls)=>`<div class="tm-sl"><span>${k}</span><b class="sensitive ${cls||''}">${v}</b></div>`;
+  const n=g.rows.length,zero=n-g.wins-g.losses;
+  const best=g.rows.reduce((a,r)=>r.real>a.real?r:a,g.rows[0]),worst=g.rows.reduce((a,r)=>r.real<a.real?r:a,g.rows[0]);
+  const box=r=>`<div class="sm-c ${r.real>=0?'g':'l'}"><span class="k">${r===best?'Best':'Worst'} · ${esc(r.symbol)}</span><b class="sensitive ${sgnCls(r.real)}">${cPnl(r.real)}</b></div>`;
   return`<div class="tm-sum"><div class="tm-st">${monthLabel(g.m)} summary</div>
-    ${line('Net profit / loss',cPnl(g.total),sgnCls(g.total))}
-    ${line('Trades',`${n} · ${g.wins} won, ${g.losses} lost`)}
-    ${n>1?line('Best trade',`${esc(best.symbol)} ${cPnl(best.real)}`,sgnCls(best.real))+line('Worst trade',`${esc(worst.symbol)} ${cPnl(worst.real)}`,sgnCls(worst.real)):''}
-    ${g.fees>0?line('Fees paid',cUSD(g.fees)):''}
+    <div class="sm-card">
+      <div class="sm-top"><div><span class="k">Net profit / loss</span><span class="sm-net sensitive ${sgnCls(g.total)}">${cPnl(g.total)}</span></div><span class="sm-n">${n} ${n===1?'trade':'trades'}</span></div>
+      <div class="sm-bar" role="img" aria-label="${g.wins} won, ${g.losses} lost">${g.wins?`<i class="w" style="flex:${g.wins}"></i>`:''}${zero?`<i class="z" style="flex:${zero}"></i>`:''}${g.losses?`<i class="l" style="flex:${g.losses}"></i>`:''}</div>
+      <div class="sm-leg"><span>${g.wins} won</span><span>${g.losses} lost</span></div>
+      ${n>1?`<div class="sm-two">${box(best)}${box(worst)}</div>`:''}
+      ${g.fees>0?`<div class="sm-fee"><span>Fees paid</span><b class="sensitive">${cUSD(g.fees)}</b></div>`:''}
+    </div>
   </div>`;
 }
 window.toggleTradeMonth=m=>{tradesOpen[m]=!tradesOpen[m];openTrades(true);};
@@ -1512,7 +1532,7 @@ window.openTrades=keep=>{
     }).join('');
   }
   $('tradesBody').innerHTML=html;
-  $('tradesNote').textContent='Every day you sold something, with the profit or loss of each trade. Each month ends with a summary. Fees are included. Coins you still hold are not counted.';
+  $('tradesNote').textContent='Every day you sold something, with the profit or loss of each trade. Each month ends with a summary. Fees are included. Use Add a sale to enter a sale you made earlier.';
   $('tradesModal').hidden=false;
 };
 window.closeTrades=()=>{$('tradesModal').hidden=true;};
@@ -1592,22 +1612,13 @@ function fitHeroValue(){
 }
 function syncCurControls(){
   document.querySelectorAll('#curSeg .seg-btn').forEach(b=>b.classList.toggle('on',b.dataset.cur===cur));
-  $('rateRow').hidden=cur!=='BDT';
-  const note=$('rateNote'),m=manualRate();
+  const note=$('rateNote');
   note.hidden=cur!=='BDT';
-    note.textContent=m?`Using your rate: ৳${m} per $1. Prices you type stay in USD.`
-    :autoRate?`Using the market rate, ৳${autoRate.v.toFixed(2)} per $1. Leave blank for auto. Prices you type stay in USD.`
-    :'Loading the market rate… Prices you type stay in USD.';
+  note.textContent=autoRate?`Live market rate: ৳${autoRate.v.toFixed(2)} per $1`:'Loading the live market rate…';
 }
 $('curSeg').addEventListener('click',e=>{
   const b=e.target.closest('.seg-btn');if(!b||b.dataset.cur===cur)return;
   cur=b.dataset.cur;store.set('ct-cur',cur);
-  syncCurControls();render();ensureRate();
-});
-$('rateInput').value=manualRate()||'';
-$('rateInput').addEventListener('input',e=>{
-  const v=parseFloat(e.target.value);
-  store.set('ct-rate',v>0?String(v):'');
   syncCurControls();render();ensureRate();
 });
 syncCurControls();
@@ -1641,21 +1652,11 @@ function aggregate(items){
   return{margin,pnl};
 }
 
-const FILTERS=[['all','All'],['gain','Gainers'],['loss','Losers'],['closed','Closed']];
-
 function metricsOf(it){
   const pc=priceCache[it.coinId]||{},p=pc.usd,d=dca(it);
   const pnl=(d.posSize>0&&p>0)?p*d.qty-d.posSize:null;
   const pct=(d.avg>0&&p>0)?(p-d.avg)/d.avg*100:null;
   return{value:d.posSize+(pnl||0),pnl,pct,day:pc.usd_24h_change??null};
-}
-function applyFilter(items){
-  switch(filterKey){
-    case'gain':return items.filter(i=>(metricsOf(i).pnl??0)>0);
-    case'loss':return items.filter(i=>(metricsOf(i).pnl??0)<0);
-    case'closed':return[];
-    default:return items;
-  }
 }
 function sortItems(items){
   const k=sortDir==='asc'?1:-1;
@@ -1676,36 +1677,14 @@ function renderColHead(n){
     if(on)b.setAttribute('aria-sort',sortDir==='asc'?'ascending':'descending');else b.removeAttribute('aria-sort');
   });
 }
-function filterCount(f,opens,closeds){
-  switch(f){
-    case'all':return opens.length+closeds.length;
-    case'gain':return opens.filter(i=>(metricsOf(i).pnl??0)>0).length;
-    case'loss':return opens.filter(i=>(metricsOf(i).pnl??0)<0).length;
-    case'closed':return closeds.length;
-  }
-  return 0;
-}
-function renderToolbar(opens,closeds){
-  const total=opens.length+closeds.length;
-  if(total<2||(filterKey!=='all'&&!filterCount(filterKey,opens,closeds)))filterKey='all';
-  $('toolbar').hidden=total<2;
-  $('filterChips').innerHTML=FILTERS.map(([k,label])=>{
-    const n=filterCount(k,opens,closeds);
-    if(k==='closed'&&!n)return'';
-    return`<button class="fchip${filterKey===k?' on':''}" data-f="${k}"${n||k==='all'?'':' disabled'}>${label}<span class="n">${n}</span></button>`;
-  }).join('');
-}
-
 function render(){
   const has=portfolio.length>0;
   const opens=openItems();
-  const closeds=portfolio.filter(it=>dca(it).closed);
   $('summaryCard').hidden=!has;
   $('holdingsCount').textContent=opens.length?String(opens.length):'';
   if(!has){
     $('balanceCards').hidden=true;
     $('allocWrap').hidden=true;
-    $('toolbar').hidden=true;
     $('groups').innerHTML=`<div class="empty"><h3>No holdings yet</h3><p>Add your first buy to start tracking your balance and profit.</p><button class="btn primary" onclick="openModal(null)">Add buy</button></div>`;
     return;
   }
@@ -1766,29 +1745,13 @@ function render(){
     $('allocLegend').hidden=!allocOpen;
   }else $('allocWrap').hidden=true;
 
-  // Positions: filter, sort, group
-  renderToolbar(opens,closeds);
-  const shown=sortItems(applyFilter(opens));
+  // Positions: only coins you still hold. Fully sold coins leave this list; their trades stay in Trades.
+  const shown=sortItems(opens);
   renderColHead(shown.length);
   let html='';
   if(shown.length)html+=`<div class="holdings">${shown.map(it=>coinHTML(it,portfolio.indexOf(it))).join('')}</div>`;
-  if((filterKey==='all'||filterKey==='closed')&&closeds.length)html+=closedGroupHTML(closeds);
-  if(!html)html=`<div class="empty"><h3>Nothing matches</h3><p>No coins fit this filter.</p><button class="btn ghost" onclick="setFilter('all')">Show all</button></div>`;
+  if(!html)html=`<div class="empty"><h3>No open positions</h3><p>Everything is sold. Your profit and loss is saved in Trades.</p><button class="btn primary" onclick="openModal(null)">Add buy</button></div>`;
   $('groups').innerHTML=html;
-}
-
-function closedGroupHTML(items){
-  const open=!!groupOpen.closed;
-  const real=items.reduce((sum,it)=>sum+dca(it).realized,0);
-  return`<section class="group closed">
-    <button class="group-head" aria-expanded="${open}" onclick="toggleSection('closed')">
-      <span class="g-mark">${ic('closed',18)}</span>
-      <span><span class="g-name">Closed</span><span class="g-sub">${items.length} ${items.length===1?'position':'positions'}</span></span>
-      <span class="g-val"><b class="sensitive ${sgnCls(real)}">${cPnl(real)}</b><span class="g-sub">realized</span></span>
-      <span class="g-chev">${ic('chevron',18)}</span>
-    </button>
-    <div class="group-body"${open?'':' hidden'}>${items.map(it=>coinHTML(it,portfolio.indexOf(it))).join('')}</div>
-  </section>`;
 }
 
 function levelRow(label,price,hit,p){
@@ -1900,14 +1863,6 @@ function coinHTML(item,idx){
 }
 
 // ── Expand and collapse
-window.toggleSection=t=>{
-  groupOpen[t]=!groupOpen[t];
-  store.set('ct-groups',JSON.stringify(groupOpen));
-  const g=document.querySelector(`.group.${t}`);
-  if(!g)return;
-  g.querySelector('.group-head').setAttribute('aria-expanded',groupOpen[t]);
-  g.querySelector('.group-body').hidden=!groupOpen[t];
-};
 window.toggleCard=key=>{
   openCard=openCard===key?null:key;
   document.querySelectorAll('.coin').forEach(el=>{
@@ -2300,38 +2255,72 @@ $('saveBtn').addEventListener('click',()=>{
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // Sell / close a position
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-let sellKey=null;
+let sellKey=null,sellManual=false;
 function setSheetCoin(prefix,item){
   const img=$(prefix+'Img');
   if(item.image){img.src=item.image;img.style.display='';}else img.style.display='none';
 }
+const todayISO=()=>new Date().toISOString().split('T')[0];
+// What you held on the sale date (a past sale is checked against the position as it was then)
+function sellRef(item){return stateOn(item,$('sellDate').value||todayISO())||{qty:0,avg:0};}
+function fillSellCoin(item){
+  const d=dca(item);
+  setSheetCoin('sell',item);
+  $('sellName').textContent=`${item.name} (${item.symbol})`;
+  $('sellMeta').textContent=d.qty>EPS?`You hold ${fNumFull(d.qty)} ${item.symbol} now`:'Fully sold now';
+}
+function resetSellForm(price){
+  $('sellQty').value='';
+  $('sellPrice').value=price>0?String(price):'';
+  $('sellDate').value=todayISO();
+  $('sellNote').value='';sellFeeTouched=false;$('sellFee').value='';$('sellFeeHint').textContent='';
+}
 window.openSell=key=>{
   const item=findByKey(key);if(!item)return;
   const d=dca(item);if(d.qty<=EPS)return;
-  sellKey=key;
+  sellKey=key;sellManual=false;
   $('sellTitle').textContent=`Sell ${item.name}`;
   $('sellPriceLabel').textContent='Sell price (USD)';
   $('sellSaveBtn').textContent='Record sale';
-  setSheetCoin('sell',item);
-  $('sellName').textContent=`${item.name} (${item.symbol})`;
-  $('sellMeta').textContent=`You hold ${fNumFull(d.qty)} ${item.symbol}`;
-  const p=priceCache[item.coinId]?.usd;
-  $('sellQty').value='';
-  $('sellPrice').value=p>0?String(p):'';
-  $('sellDate').value=new Date().toISOString().split('T')[0];
-  $('sellNote').value='';sellFeeTouched=false;$('sellFee').value='';$('sellFeeHint').textContent='';
+  $('sellCoinField').hidden=true;$('sellQuick').style.display='';
+  fillSellCoin(item);
+  resetSellForm(priceCache[item.coinId]?.usd);
   updateSell();
   $('sellModal').hidden=false;
   setTimeout(()=>$('sellQty').focus(),300);
 };
-window.closeSell=()=>{$('sellModal').hidden=true;sellKey=null;};
+// Manual entry from the Trades sheet: record a sale you made earlier (any coin, any date)
+window.openManualSell=()=>{
+  const coins=portfolio.filter(it=>(it.buys||[]).length);
+  if(!coins.length){showToast('Add a buy first','info');return;}
+  sellManual=true;
+  $('sellCoinSel').innerHTML=coins.map(it=>`<option value="${esc(keyOf(it))}">${esc(it.name)} (${esc((it.symbol||'').toUpperCase())})</option>`).join('');
+  sellKey=$('sellCoinSel').value;
+  $('sellTitle').textContent='Add a sale';
+  $('sellPriceLabel').textContent='Sold at (USD)';
+  $('sellSaveBtn').textContent='Add sale';
+  $('sellCoinField').hidden=false;$('sellQuick').style.display='none';
+  fillSellCoin(findByKey(sellKey));
+  resetSellForm(0);
+  updateSell();
+  $('sellModal').hidden=false;
+  setTimeout(()=>$('sellQty').focus(),300);
+};
+$('sellCoinSel').addEventListener('change',e=>{
+  sellKey=e.target.value;const item=findByKey(sellKey);if(!item)return;
+  fillSellCoin(item);updateSell();
+});
+$('sellDate').addEventListener('input',()=>updateSell());
+window.closeSell=()=>{$('sellModal').hidden=true;sellKey=null;sellManual=false;};
 function updateSell(){
   const item=findByKey(sellKey);if(!item)return;
-  const d=dca(item);
+  const d=sellRef(item);
   const q=parseFloat($('sellQty').value),pr=parseFloat($('sellPrice').value);
   const hint=$('sellHint');hint.className='hint';hint.textContent='';
   let ok=q>0&&pr>0;
-  if(q>d.qty*(1+1e-9)){hint.textContent=`You only hold ${fNumFull(d.qty)} ${item.symbol}`;hint.className='hint err';ok=false;}
+  if(sellManual&&!(d.qty>EPS)){hint.textContent='You held none of this coin on that date';hint.className='hint err';ok=false;}
+  else if(q>d.qty*(1+1e-9)){hint.textContent=`You ${sellManual?'held':'only hold'} ${fNumFull(d.qty)} ${item.symbol}${sellManual?' on that date':''}`;hint.className='hint err';ok=false;}
+  else if(sellManual&&d.qty>EPS)hint.textContent=`You held ${fNumFull(d.qty)} ${item.symbol} on that date`;
   if(ok){
     const fee=Math.max(0,parseFloat($('sellFee').value)||0);
     const real=(pr-d.avg)*q-fee;
@@ -2358,21 +2347,31 @@ $('sellQuick').addEventListener('click',e=>{
 });
 window.saveSell=()=>{
   const item=findByKey(sellKey);if(!item)return;
-  const d=dca(item);
+  const d=sellRef(item);
   let q=parseFloat($('sellQty').value);
   const pr=parseFloat($('sellPrice').value);
   if(!(q>0)||!(pr>0))return;
-  if(q>d.qty*(1+1e-9)){showToast(`You only hold ${fNumFull(d.qty)} ${item.symbol}`,'error');return;}
+  if(q>d.qty*(1+1e-9)){showToast(`You only held ${fNumFull(d.qty)} ${item.symbol}`,'error');return;}
   q=Math.min(q,d.qty);
   const fee=Math.max(0,parseFloat($('sellFee').value)||0);
   const real=(pr-d.avg)*q-fee;
-  (item.sells=item.sells||[]).push({id:uid(),qty:q,price:pr,fee,date:$('sellDate').value,note:$('sellNote').value.trim()});
+  const entry={id:uid(),qty:q,price:pr,fee,date:$('sellDate').value||todayISO(),note:$('sellNote').value.trim()};
+  (item.sells=item.sells||[]).push(entry);
+  // An earlier sale must not leave a later sale larger than what you held by then
+  const sumQ=item.sells.reduce((a,x)=>a+x.qty,0);
+  if(dca(item).soldQty<sumQ*(1-1e-9)-EPS){
+    item.sells.pop();
+    showToast('That would make a later sale bigger than what you held then. Check the date or amount.','error',5000);
+    return;
+  }
   const closedNow=dca(item).qty<=EPS;
   if(closedNow){if(openCard===keyOf(item))openCard=null;pruneAlerts();renderAlertBadge();}
+  const wasManual=sellManual;
   closeSell();
   showToast(closedNow?`${item.name} closed · ${fPnl(real)} realized`:`${fNum(q)} ${item.symbol} sold · ${fPnl(real)} realized`,real>=0?'success':'info',4500);
   saveCloud();render();
-  afterLedgerChange($('sellDate').value||'');
+  afterLedgerChange(entry.date);
+  if(wasManual&&!$('tradesModal').hidden)openTrades(true);   // show the new trade in the month list
 };
 window.delSell=(cardKey,sellId)=>{
   const item=findByKey(cardKey);if(!item)return;
@@ -2382,6 +2381,7 @@ window.delSell=(cardKey,sellId)=>{
   showToast('Sale deleted','info');
   saveCloud();render();doRefresh();
   afterLedgerChange(fromDate);
+  if(!$('tradesModal').hidden)openTrades(true);
 };
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -2445,12 +2445,6 @@ window.saveRisk=()=>{
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // Sort and filter
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-window.setFilter=f=>{filterKey=f;store.set('ct-filter',f);render();};
-$('filterChips').addEventListener('click',e=>{
-  const b=e.target.closest('.fchip');
-  if(!b||b.disabled)return;
-  setFilter(b.dataset.f);
-});
 $('colHead').addEventListener('click',e=>{
   const b=e.target.closest('.ch-btn');
   if(!b)return;
