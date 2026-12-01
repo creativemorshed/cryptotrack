@@ -370,6 +370,13 @@
     select.input{background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 20px) 21px,calc(100% - 15px) 21px;background-size:5px 5px;background-repeat:no-repeat;padding-right:36px}
     .hint{font-size:12px;color:var(--muted);margin-top:5px}
     .hint.err{color:var(--loss)}
+    .al-head{width:100%;text-align:left;margin-bottom:14px;padding:12px 14px 12px 16px;cursor:pointer}
+    .al-head .sheet-title{flex:1;margin:0;font-size:20px}
+    .al-n{font:600 12px var(--body);color:var(--sub);background:var(--raised);border-radius:999px;padding:3px 10px}
+    .al-n:empty{display:none}
+    .al-chev{display:grid;place-items:center;color:var(--muted);transition:transform .2s}
+    .al-head[aria-expanded=true] .al-chev{transform:rotate(180deg)}
+    #alertList{margin:-4px 0 10px;padding:0 4px}
     .pct-in{position:relative}
     .pct-in .input{padding-right:30px}
     .pct-in span{position:absolute;right:13px;top:50%;transform:translateY(-50%);font-weight:600;color:var(--muted);pointer-events:none}
@@ -725,8 +732,12 @@
 <div class="overlay" id="alertModal" hidden onclick="if(event.target===this)closeAlerts()">
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="alertTitle">
     <div class="grab"></div>
-    <h2 class="sheet-title" id="alertTitle">Price alerts</h2>
-    <div id="alertList"></div>
+    <button class="head-card al-head" id="alToggle" aria-expanded="false" aria-controls="alertList">
+      <span class="sheet-title" id="alertTitle">Price alerts</span>
+      <span class="al-n" id="alN"></span>
+      <span class="al-chev" data-ic="chevron" data-size="20"></span>
+    </button>
+    <div id="alertList" hidden></div>
     <div class="al-form" id="alertForm">
       <div class="field">
         <label class="label" for="alCoin">Coin</label>
@@ -1974,6 +1985,8 @@ function updateAlHint(){
 }
 function setAlErr(msg){$('alHint').className='hint err';$('alHint').textContent=msg;}
 function renderAlertList(){
+  const act=alerts.filter(a=>a.active).length;
+  $('alN').textContent=act?`${act} active`:'';
   const list=alerts.slice().sort((a,b)=>(b.active-a.active)||((b.created||0)-(a.created||0)));
   $('alertList').innerHTML=list.length?list.map(a=>{
     const when=a.firedAt?new Date(a.firedAt).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
@@ -1999,6 +2012,11 @@ $('alDir').addEventListener('click',e=>{
   updateAlHint();
 });
 $('alCoin').addEventListener('change',updateAlHint);
+function setAlOpen(on){
+  $('alertList').hidden=!on;
+  $('alToggle').setAttribute('aria-expanded',String(on));
+}
+$('alToggle').addEventListener('click',()=>setAlOpen($('alertList').hidden));
 // price and % are alternatives: typing in one clears the other
 $('alPrice').addEventListener('input',()=>{if($('alPrice').value)$('alPct').value='';updateAlHint();});
 $('alPct').addEventListener('input',()=>{if($('alPct').value)$('alPrice').value='';updateAlHint();});
@@ -2012,6 +2030,7 @@ window.openAlerts=coinId=>{
   document.querySelectorAll('#alDir .seg-btn').forEach(x=>x.classList.toggle('on',x.dataset.dir==='above'));
   $('alPrice').value='';$('alPct').value='';
   updateAlHint();renderAlertList();renderNotifRow();
+  setAlOpen(false);   // the list stays hidden until the header is tapped
   $('alertModal').hidden=false;
 };
 window.closeAlerts=()=>{$('alertModal').hidden=true;};
