@@ -22,12 +22,14 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
+          flutter-version: '3.32.8'
           channel: stable
           cache: true
 
       - name: Generate the Android project
         working-directory: flutter_app
         run: flutter create --platforms=android --org com.creativemorshed --project-name cryptotrack .
+          rm -rf test
 
       - name: Allow internet access in release builds
         working-directory: flutter_app
