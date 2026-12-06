@@ -606,7 +606,7 @@
 
     <div class="sect-head head-card bs-card">
       <button class="bs-btn b-buy" id="openAddBtn">BUY</button>
-      <button class="bs-btn b-sell" id="openSellBtn" onclick="openManualSell()">SELL</button>
+      <button class="bs-btn b-sell" id="openSellBtn" onclick="openManualSell(true)">SELL</button>
     </div>
 
     <div class="colhead" id="colHead" hidden>
@@ -711,6 +711,10 @@
       <img id="sellImg" src="" alt="" onerror="this.style.display='none'"/>
       <div class="sel-info"><div class="sel-name" id="sellName"></div><div class="sel-price" id="sellMeta"></div></div>
     </div>
+    <div class="field" id="sellLotField" hidden>
+      <label class="label" for="sellLotSel">Sell from</label>
+      <select class="input" id="sellLotSel"></select>
+    </div>
     <div class="field">
       <label class="label" for="sellQty">Quantity</label>
       <input class="input" id="sellQty" type="number" inputmode="decimal" step="any" min="0" placeholder="0.00"/>
@@ -730,7 +734,7 @@
     <div class="preview" id="sellPreview" hidden>
       <div><div class="k">Realized profit / loss</div><div class="pv-v" id="sv-real">—</div></div>
       <div><div class="k">Exit value</div><div class="pv-v" id="sv-exit">—</div></div>
-      <div><div class="k">Avg entry</div><div class="pv-v" id="sv-avg">—</div></div>
+      <div><div class="k" id="svAvgK">Avg entry</div><div class="pv-v" id="sv-avg">—</div></div>
       <div><div class="k">Left after</div><div class="pv-v" id="sv-left">—</div></div>
     </div>
     <div class="btns">
@@ -1062,23 +1066,37 @@ function dca(item){
   (item.buys||[]).forEach((b,i)=>ev.push({t:'b',d:b.date||'',o:i,x:b}));
   (item.sells||[]).forEach((sl,i)=>ev.push({t:'s',d:sl.date||'',o:i,x:sl}));
   ev.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.t===b.t?a.o-b.o:(a.t==='b'?-1:1));
-  let qty=0,posSize=0,realized=0,boughtValue=0,soldValue=0,soldQty=0,fees=0;
+  // lots = what is left of each buy. A sale can name one buy (sl.lot); otherwise it comes out of all lots at the average cost.
+  let lots=[],realized=0,boughtValue=0,soldValue=0,soldQty=0,fees=0;
   const sellInfo={};
+  const tot=()=>lots.reduce((a,l)=>({q:a.q+l.q,c:a.c+l.c}),{q:0,c:0});
   for(const e of ev){
     if(e.t==='b'){
       const b=e.x,fee=b.fee>0?b.fee:0,v=b.qty*(b.price||0)+fee;   // the fee is part of what you paid
-      qty+=b.qty;posSize+=v;boughtValue+=v;fees+=fee;
-    }else if(qty>EPS){
-      const sl=e.x,q=Math.min(sl.qty,qty),avg=posSize/qty;
-      const fee=sl.fee>0?sl.fee:0,real=(sl.price-avg)*q-fee;
+      lots.push({id:b.id,q:b.qty,c:v});boughtValue+=v;fees+=fee;
+    }else{
+      const T=tot();
+      if(!(T.q>EPS))continue;
+      const sl=e.x,q=Math.min(sl.qty,T.q),fee=sl.fee>0?sl.fee:0;
+      let basis=0,left=q;
+      const pick=sl.lot&&lots.find(l=>l.id===sl.lot&&l.q>EPS);
+      if(pick){
+        const t=Math.min(left,pick.q),part=pick.c*(t/pick.q);
+        basis+=part;pick.c-=part;pick.q-=t;left-=t;
+      }
+      if(left>EPS){
+        const R=tot(),f=left/R.q;
+        basis+=R.c*f;lots.forEach(l=>{l.c-=l.c*f;l.q-=l.q*f;});
+      }
+      lots=lots.filter(l=>l.q>EPS);
+      const real=sl.price*q-fee-basis;
       realized+=real;soldValue+=q*sl.price-fee;soldQty+=q;fees+=fee;
-      sellInfo[sl.id]={real,avg};
-      posSize*=(qty-q)/qty;qty-=q;
-      if(qty<=EPS){qty=0;posSize=0;}
+      sellInfo[sl.id]={real,avg:q>0?basis/q:0};
     }
   }
+  const T=tot(),qty=T.q>EPS?T.q:0,posSize=qty>0?T.c:0;
   const avg=qty>0?posSize/qty:0;
-  return{qty,posSize,avg,cost:posSize,count:(item.buys||[]).length,realized,boughtValue,soldValue,soldQty,fees,sellInfo,
+  return{qty,posSize,avg,cost:posSize,count:(item.buys||[]).length,realized,boughtValue,soldValue,soldQty,fees,sellInfo,lots,
     closed:qty<=EPS&&(item.sells||[]).length>0};
 }
 const keyOf=p=>p.coinId+'-spot';
@@ -2449,7 +2467,31 @@ function setSheetCoin(prefix,item){
 }
 const todayISO=()=>new Date().toISOString().split('T')[0];
 // What you held on the sale date (a past sale is checked against the position as it was then)
-function sellRef(item){return stateOn(item,$('sellDate').value||todayISO())||{qty:0,avg:0};}
+function sellRef(item){return stateOn(item,$('sellDate').value||todayISO())||{qty:0,avg:0,lots:[]};}
+// What the sale would realize, worked out by replaying the ledger with it added
+function sellSim(item,entry){
+  const c={...item,sells:[...(item.sells||[]),entry]};
+  return dca(c).sellInfo[entry.id]||{real:0,avg:0};
+}
+const sellLotId=()=>$('sellLotSel').value||'';
+function sellCap(item){
+  const d=sellRef(item),id=sellLotId();
+  if(id){const l=(d.lots||[]).find(x=>x.id===id);return l?l.q:0;}
+  return d.qty;
+}
+// "Sell from": all buys at the average cost, or one buy (only when you still hold more than one)
+function fillLots(){
+  const item=findByKey(sellKey);if(!item)return;
+  const d=sellRef(item),keep=sellLotId();
+  const ls=(d.lots||[]).filter(l=>l.q>EPS);
+  $('sellLotField').hidden=ls.length<2;
+  const opts=['<option value="">All buys (average cost)</option>'].concat(ls.map(l=>{
+    const i=(item.buys||[]).findIndex(b=>b.id===l.id),b=(item.buys||[])[i]||{};
+    return `<option value="${esc(l.id)}">Buy #${i+1} · ${fNumFull(l.q)} ${esc((item.symbol||'').toUpperCase())} @ ${fUSD(b.price||0)}${b.date?' · '+esc(b.date):''}</option>`;
+  }));
+  $('sellLotSel').innerHTML=opts.join('');
+  if(ls.some(l=>l.id===keep))$('sellLotSel').value=keep;
+}
 function fillSellCoin(item){
   const d=dca(item);
   setSheetCoin('sell',item);
@@ -2472,12 +2514,15 @@ window.openSell=key=>{
   $('sellCoinField').hidden=true;$('sellQuick').style.display='';
   fillSellCoin(item);
   resetSellForm(priceCache[item.coinId]?.usd);
+  fillLots();
   updateSell();
   $('sellModal').hidden=false;
   setTimeout(()=>$('sellQty').focus(),300);
 };
 // Manual entry from the Trades sheet: record a sale you made earlier (any coin, any date)
-window.openManualSell=()=>{
+let sellPrefill=false;
+window.openManualSell=(prefill)=>{
+  sellPrefill=prefill===true;
   const coins=portfolio.filter(it=>(it.buys||[]).length);
   if(!coins.length){showToast('Add a buy first','info');return;}
   sellManual=true;
@@ -2489,33 +2534,43 @@ window.openManualSell=()=>{
   $('sellCoinField').hidden=false;$('sellQuick').style.display='none';
   fillSellCoin(findByKey(sellKey));
   resetSellForm(0);
+  prefillSellPrice();
+  fillLots();
   updateSell();
   $('sellModal').hidden=false;
   setTimeout(()=>$('sellQty').focus(),300);
 };
+// From the home SELL button the price starts at today's market price
+function prefillSellPrice(){
+  const item=findByKey(sellKey);if(!item||!sellPrefill)return;
+  const pc=priceCache[item.coinId]?.usd;
+  if(pc>0&&($('sellDate').value||todayISO())===todayISO())$('sellPrice').value=String(pc);
+}
 $('sellCoinSel').addEventListener('change',e=>{
   sellKey=e.target.value;const item=findByKey(sellKey);if(!item)return;
-  fillSellCoin(item);updateSell();
+  fillSellCoin(item);$('sellQty').value='';prefillSellPrice();fillLots();sellFeeAuto();updateSell();
 });
-$('sellDate').addEventListener('input',()=>updateSell());
+$('sellLotSel').addEventListener('change',()=>{$('sellQty').value='';updateSell();});
+$('sellDate').addEventListener('input',()=>{fillLots();updateSell();});
 window.closeSell=()=>{$('sellModal').hidden=true;sellKey=null;sellManual=false;};
 function updateSell(){
   const item=findByKey(sellKey);if(!item)return;
-  const d=sellRef(item);
+  const d=sellRef(item),cap=sellCap(item);
   const q=parseFloat($('sellQty').value),pr=parseFloat($('sellPrice').value);
   const hint=$('sellHint');hint.className='hint';hint.textContent='';
   let ok=q>0&&pr>0;
   if(sellManual&&!(d.qty>EPS)){hint.textContent='You held none of this coin on that date';hint.className='hint err';ok=false;}
-  else if(q>d.qty*(1+1e-9)){hint.textContent=`You ${sellManual?'held':'only hold'} ${fNumFull(d.qty)} ${item.symbol}${sellManual?' on that date':''}`;hint.className='hint err';ok=false;}
+  else if(q>cap*(1+1e-9)){hint.textContent=`${sellLotId()?'That buy has':('You '+(sellManual?'held':'only hold'))} ${fNumFull(cap)} ${item.symbol}${sellManual&&!sellLotId()?' on that date':''}${sellLotId()?' left':''}`;hint.className='hint err';ok=false;}
   else if(sellManual&&d.qty>EPS)hint.textContent=`You held ${fNumFull(d.qty)} ${item.symbol} on that date`;
   if(ok){
     const fee=Math.max(0,parseFloat($('sellFee').value)||0);
-    const real=(pr-d.avg)*q-fee;
-    const pct=d.avg>0?real/(d.avg*q)*100:null;
+    const sim=sellSim(item,{id:'__preview',qty:q,price:pr,fee,date:$('sellDate').value||todayISO(),lot:sellLotId()||undefined});
+    const real=sim.real,pct=sim.avg>0?real/(sim.avg*q)*100:null;
     $('sv-real').textContent=`${fPnl(real)}${pct!=null?` (${fPctS(pct)})`:''}`;
     $('sv-real').className='pv-v '+sgnCls(real);
     $('sv-exit').textContent=fUSD(q*pr-fee);
-    $('sv-avg').textContent=d.avg>0?fUSD(d.avg):'—';
+    $('svAvgK').textContent=sellLotId()?'Buy price':'Avg entry';
+    $('sv-avg').textContent=sim.avg>0?fUSD(sim.avg):'—';
     $('sv-left').textContent=fNumFull(Math.max(0,d.qty-q))+' '+item.symbol;
     $('sellPreview').hidden=false;
   }else $('sellPreview').hidden=true;
@@ -2528,21 +2583,22 @@ $('sellFee').addEventListener('input',()=>{sellFeeTouched=$('sellFee').value!=='
 $('sellQuick').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   const item=findByKey(sellKey);if(!item)return;
-  const d=dca(item),pct=+b.dataset.pct;
-  $('sellQty').value=String(pct===100?d.qty:Number((d.qty*pct/100).toPrecision(12)));
+  const cap=sellCap(item),pct=+b.dataset.pct;
+  $('sellQty').value=String(pct===100?cap:Number((cap*pct/100).toPrecision(12)));
   sellFeeAuto();updateSell();
 });
 window.saveSell=()=>{
   const item=findByKey(sellKey);if(!item)return;
-  const d=sellRef(item);
+  const cap=sellCap(item);
   let q=parseFloat($('sellQty').value);
   const pr=parseFloat($('sellPrice').value);
   if(!(q>0)||!(pr>0))return;
-  if(q>d.qty*(1+1e-9)){showToast(`You only held ${fNumFull(d.qty)} ${item.symbol}`,'error');return;}
-  q=Math.min(q,d.qty);
+  if(q>cap*(1+1e-9)){showToast(`You only held ${fNumFull(cap)} ${item.symbol}`,'error');return;}
+  q=Math.min(q,cap);
   const fee=Math.max(0,parseFloat($('sellFee').value)||0);
-  const real=(pr-d.avg)*q-fee;
   const entry={id:uid(),qty:q,price:pr,fee,date:$('sellDate').value||todayISO(),note:$('sellNote').value.trim()};
+  if(sellLotId())entry.lot=sellLotId();
+  const real=sellSim(item,entry).real;
   (item.sells=item.sells||[]).push(entry);
   // An earlier sale must not leave a later sale larger than what you held by then
   const sumQ=item.sells.reduce((a,x)=>a+x.qty,0);
