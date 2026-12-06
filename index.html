@@ -1635,7 +1635,7 @@ function usdtStats(){
     (it.buys||[]).forEach(b=>{if(!b.date||b.date<start)return;if(b.price>0)spent+=b.qty*b.price;else noPrice++;fees+=b.fee||0;});
     (it.sells||[]).forEach(x=>{if(!x.date||x.date<start)return;returned+=x.qty*x.price;fees+=x.fee||0;});
   });
-  return{added,withdrawn,start,spent,returned,fees,noPrice,remaining:added-withdrawn-spent+returned-fees,has:usdt.length>0};
+  return{added,withdrawn,net:added-withdrawn,start,spent,returned,fees,noPrice,remaining:added-withdrawn-spent+returned-fees,has:usdt.length>0};
 }
 function cashHTML(){
   const u=usdtStats();
@@ -1651,7 +1651,7 @@ window.openUsdt=()=>{
 window.closeUsdt=()=>{$('usdtModal').hidden=true;};
 function renderUsdt(){
   const u=usdtStats();
-  $('usdtSummary').innerHTML=`<div class="u-big"><div class="k">Total Investment</div><div class="n sensitive">$${u2(u.added)} <span>USDT</span></div><div class="s">${u.has&&u.start?'Counting trades from '+dayLabel(u.start)+' '+u.start.slice(0,4):'Add USDT to start counting'}</div></div>`;
+  $('usdtSummary').innerHTML=`<div class="u-big"><div class="k">Total Investment</div><div class="n sensitive">$${u2(u.net)} <span>USDT</span></div><div class="s">${u.has&&u.start?'Counting trades from '+dayLabel(u.start)+' '+u.start.slice(0,4):'Add USDT to start counting'}</div></div>`;
   const list=usdt.slice().sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
   $('usdtHist').innerHTML=list.length?list.map(x=>`<div class="u-hist ${x.type}"><i class="u-d"></i><div class="u-m"><b>${x.type==='in'?'Added':'Withdrawn'}</b><small>${dayLabel(x.date)} ${x.date.slice(0,4)}${x.note?' · '+esc(x.note):''}</small></div><span class="u-a sensitive ${x.type}">${x.type==='in'?'+':'−'} ${u2(x.amt)}</span><button class="ibtn del" aria-label="Delete entry" onclick="delUsdt('${esc(x.id)}')">${ic('trash',16)}</button></div>`).join(''):'<p class="note-box">Nothing yet. Add the USDT you hold to begin.</p>';
 }
@@ -1841,7 +1841,7 @@ function render(){
 
   // Hero
   $('totalValue').textContent=cUSD(balance);
-  {const ua=usdtStats();$('totMargin').textContent=cUSD(ua.has?ua.added:marginSum);}
+  {const ua=usdtStats();$('totMargin').textContent=cUSD(ua.has?ua.net:marginSum);}
   let day=0,dayOK=false;
   opens.forEach(it=>{
     const pc=priceCache[it.coinId];
