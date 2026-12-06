@@ -182,6 +182,22 @@
     .d-pct{padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;line-height:1.3}
     .delta.pos .d-pct,.delta.pos .d-arrow{background:var(--gain-bg)}.delta.neg .d-pct,.delta.neg .d-arrow{background:var(--loss-bg)}.delta.flat .d-pct,.delta.flat .d-arrow{background:var(--raised)}
     .holdings{display:grid;gap:12px;margin:0 16px 12px}
+    .cash-sec{margin:18px 16px 8px;font-size:13px;font-weight:700;color:var(--sub)}
+    .coin.cash{--c:#26A17B;display:grid;grid-template-columns:38px minmax(0,1fr) auto 14px;gap:10px;align-items:center;width:calc(100% - 32px);margin:0 16px 12px;padding:14px 16px;text-align:left;background:color-mix(in srgb,var(--c) 9%,var(--surface))}
+    .coin.cash.empty-cash{border-style:dashed;box-shadow:none;border-top:1.5px dashed var(--c);border-right:1.5px dashed var(--c);border-bottom:1.5px dashed var(--c)}
+    .cash-ic{width:38px;height:38px;border-radius:50%;background:#26A17B;color:#fff;display:grid;place-items:center;font-weight:800;font-size:18px}
+    .cash-add{color:var(--accent-text);font-weight:700;font-size:14px}
+    .coin-val.neg{color:var(--loss)}
+    .u-big{background:var(--raised);border-radius:var(--r-md);padding:16px;text-align:center;margin-bottom:12px}
+    .u-big .k{font-size:12px;color:var(--muted)}.u-big .n{font:800 32px/1.2 var(--display);margin:4px 0;color:var(--gain)}.u-big .n.neg{color:var(--loss)}.u-big .n span{font-size:15px;color:var(--sub);font-weight:600}
+    .u-big .s{font-size:12px;color:var(--muted)}
+    .u-hist{display:flex;align-items:center;gap:10px;padding:10px 0;font-size:13px}
+    .u-hist+.u-hist{border-top:1px solid var(--line-soft)}
+    .u-hist .u-d{width:10px;height:10px;border-radius:50%;background:var(--gain);flex-shrink:0}.u-hist.out .u-d{background:var(--loss)}
+    .u-hist .u-m{flex:1;min-width:0}.u-hist .u-m b{display:block;font-weight:600}.u-hist .u-m small{color:var(--muted);font-size:11px}
+    .u-hist .u-a{font-weight:700}.u-hist .u-a.in{color:var(--gain)}.u-hist .u-a.out{color:var(--loss)}
+    .u-hint{display:flex;justify-content:space-between;gap:8px;border-radius:var(--r-md);padding:10px 12px;font-size:12.5px;margin:0 0 14px;background:var(--gain-bg);color:var(--gain)}
+    .u-hint.bad{background:var(--loss-bg);color:var(--loss)}.u-hint.mute{background:var(--raised);color:var(--muted)}
     .period{margin-top:14px}
     .link-btn{color:var(--accent-text);font-weight:700;text-decoration:underline}
     .period .seg-btn{height:30px;font-size:12px;border-radius:9px}
@@ -507,6 +523,10 @@
           </div>
         </div>
         <p class="note-box" id="rateNote" hidden></p>
+        <button class="setting fee-row" id="usdtMenuBtn" onclick="closeUserMenu();openUsdt()" style="width:100%;text-align:left">
+          <span class="fee-l"><span class="fee-ic" style="background:#26A17B;color:#fff">₮</span><span class="fee-t">USDT balance</span></span>
+          <b class="sensitive" id="usdtMenuVal" style="font-size:14px">—</b>
+        </button>
         <div class="setting fee-row">
           <label for="feePct" class="fee-l"><span class="fee-ic">%</span><span class="fee-t">Default trading fee</span></label>
           <div class="fee-in"><input class="input mini" id="feePct" type="number" inputmode="decimal" step="0.01" min="0" max="10" placeholder="Custom" aria-label="Custom default trading fee in percent"/><span class="fee-u">%</span></div>
@@ -642,6 +662,28 @@
     <p class="note-box" id="tradesNote"></p>
     <div id="tradesBody"></div>
     <button class="btn ghost" style="width:100%;margin-top:18px" onclick="closeTrades()">Close</button>
+  </div>
+</div>
+
+<!-- USDT balance -->
+<div class="overlay" id="usdtModal" hidden onclick="if(event.target===this)closeUsdt()">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="usdtTitle">
+    <div class="grab"></div>
+    <h2 class="sheet-title" id="usdtTitle">USDT balance</h2>
+    <div id="usdtSummary"></div>
+    <div class="h-sec">Add or withdraw</div>
+    <div class="row2">
+      <div class="field"><label class="label" for="usdtAmt">Amount (USDT)</label><input class="input" id="usdtAmt" type="number" inputmode="decimal" step="any" min="0" placeholder="0.00"/></div>
+      <div class="field"><label class="label" for="usdtDate">Date</label><input class="input" id="usdtDate" type="date"/></div>
+    </div>
+    <div class="field"><label class="label" for="usdtNote">Note</label><input class="input" id="usdtNote" type="text" placeholder="e.g. Binance P2P" maxlength="40"/><div class="hint" id="usdtFormHint"></div></div>
+    <div class="btns">
+      <button class="btn ghost" onclick="saveUsdt('out')">Withdraw</button>
+      <button class="btn primary" onclick="saveUsdt('in')">Add</button>
+    </div>
+    <div class="h-sec">History</div>
+    <div id="usdtHist"></div>
+    <button class="btn ghost" style="width:100%;margin-top:18px" onclick="closeUsdt()">Close</button>
   </div>
 </div>
 
@@ -822,6 +864,7 @@
       <div><div class="k">Profit / loss</div><div class="pv-v" id="pv-pnl">—</div></div>
       <div><div class="k">New total quantity</div><div class="pv-v" id="pv-qty">—</div></div>
     </div>
+    <div class="u-hint" id="usdtHint" hidden></div>
     <div class="btns">
       <button class="btn ghost" id="cancelBtn">Cancel</button>
       <button class="btn primary" id="saveBtn" disabled>Record buy</button>
@@ -861,6 +904,7 @@ let portfolio=[],alerts=[],priceCache={};
 // This is a spot tracker. Older Long/Short (futures) entries are not shown, but they are kept
 // untouched in the cloud so nothing is lost: they are put back whenever the portfolio is saved.
 let parkedFutures=[];
+let usdt=[];   // USDT balance ledger: {id,type:'in'|'out',amt,date,note}
 let history=[],histSyncBusy=false,lastHistSave=0,lastHistJson='[]';
 const isLeveraged=it=>it.posType==='short'||(it.buys||[]).some(b=>(b.leverage||1)>1.05);
 function splitPortfolio(list){
@@ -1062,7 +1106,7 @@ async function saveCloud(){
   setSyncStatus('syncing');
   try{
     // merge keeps any older fields (such as saved capital) untouched in Firestore
-    await setDoc(doc(db,'portfolios',currentUser.uid),{portfolio:[...portfolio,...parkedFutures],alerts,updatedAt:Date.now()},{merge:true});
+    await setDoc(doc(db,'portfolios',currentUser.uid),{portfolio:[...portfolio,...parkedFutures],alerts,usdt,updatedAt:Date.now()},{merge:true});
     setSyncStatus('ok');
     return true;
   }catch(e){
@@ -1080,9 +1124,11 @@ function listenCloud(userId){
     const d=snap.exists()?snap.data():{};
     portfolio=splitPortfolio(d.portfolio);
     alerts=d.alerts||[];
+    usdt=(Array.isArray(d.usdt)?d.usdt:[]).filter(x=>x&&(x.type==='in'||x.type==='out')&&x.amt>0&&typeof x.date==='string');
     history=(Array.isArray(d.history)?d.history:[]).filter(h=>h&&typeof h.d==='string'&&isFinite(h.v)&&isFinite(h.p)&&isFinite(h.i)).sort((a,b)=>a.d<b.d?-1:1);
     lastHistJson=JSON.stringify(history);
     render();renderAlertBadge();
+    if(!$('usdtModal').hidden)renderUsdt();
     const key=openIds().sort().join(',');
     if(portfolio.length&&(firstSnap||key!==lastIdsKey))doRefresh();
     firstSnap=false;
@@ -1110,7 +1156,7 @@ onAuthStateChanged(auth,user=>{
   }else{
     currentUser=null;
     if(unsub){unsub();unsub=null;}
-    portfolio=[];parkedFutures=[];alerts=[];history=[];lastHistJson='[]';
+    portfolio=[];parkedFutures=[];alerts=[];usdt=[];history=[];lastHistJson='[]';
     $('mainApp').hidden=true;
     $('loginScreen').hidden=false;
   }
@@ -1574,6 +1620,81 @@ window.openTrades=keep=>{
 };
 window.closeTrades=()=>{$('tradesModal').hidden=true;};
 
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// USDT balance
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// Remaining = added - withdrawn - buys (price x qty) + sales - fees.
+// Only trades dated on or after your first deposit count, so older trades never push it negative.
+const u2=n=>n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+function usdtStats(){
+  const ins=usdt.filter(x=>x.type==='in'),outs=usdt.filter(x=>x.type==='out');
+  const added=ins.reduce((a,x)=>a+x.amt,0),withdrawn=outs.reduce((a,x)=>a+x.amt,0);
+  const start=ins.reduce((m,x)=>(!m||x.date<m)?x.date:m,'');
+  let spent=0,returned=0,fees=0,noPrice=0;
+  if(start)portfolio.forEach(it=>{
+    (it.buys||[]).forEach(b=>{if(!b.date||b.date<start)return;if(b.price>0)spent+=b.qty*b.price;else noPrice++;fees+=b.fee||0;});
+    (it.sells||[]).forEach(x=>{if(!x.date||x.date<start)return;returned+=x.qty*x.price;fees+=x.fee||0;});
+  });
+  return{added,withdrawn,start,spent,returned,fees,noPrice,remaining:added-withdrawn-spent+returned-fees,has:usdt.length>0};
+}
+function cashHTML(){
+  const u=usdtStats();
+  if(!u.has)return`<div class="cash-sec">Cash</div><button class="coin cash empty-cash" onclick="openUsdt()"><span class="cash-ic">₮</span><span class="coin-id"><span class="coin-name">USDT</span><span class="coin-meta">Not added yet</span></span><span class="cash-add">+ Add</span><span></span></button>`;
+  const neg=u.remaining<0;
+  return`<div class="cash-sec">Cash</div><button class="coin cash" onclick="openUsdt()"><span class="cash-ic">₮</span><span class="coin-id"><span class="coin-name">USDT</span><span class="coin-meta">${neg?'Short by':'Remaining'}</span></span><span class="coin-num"><span class="coin-val sensitive ${neg?'neg':''}">${u2(Math.abs(u.remaining))}</span><span class="coin-meta sensitive">${neg?'USDT':'≈ $'+u2(u.remaining)}</span></span><span class="tm-chev" style="transform:rotate(-90deg)">${ic('chevron',14)}</span></button>`;
+}
+function updateUsdtMenu(){
+  const u=usdtStats(),el=$('usdtMenuVal');
+  el.textContent=u.has?u2(u.remaining)+' USDT':'Add';
+  el.style.color=u.has&&u.remaining<0?'var(--loss)':'';
+}
+window.openUsdt=()=>{
+  $('usdtDate').value=todayISO();$('usdtAmt').value='';$('usdtNote').value='';$('usdtFormHint').textContent='';
+  renderUsdt();
+  $('usdtModal').hidden=false;
+};
+window.closeUsdt=()=>{$('usdtModal').hidden=true;};
+function renderUsdt(){
+  const u=usdtStats(),neg=u.remaining<0;
+  const row=(l,v,c)=>`<div class="risk-row"><span>${l}</span><b class="sensitive ${c||''}">${v}</b></div>`;
+  let h=`<div class="u-big"><div class="k">${neg?'Short by':'Remaining'}</div><div class="n sensitive ${neg?'neg':''}">${u2(Math.abs(u.remaining))} <span>USDT</span></div><div class="s">${u.has&&u.start?'Counting trades from '+dayLabel(u.start)+' '+u.start.slice(0,4):'Add USDT to start counting'}</div></div>`;
+  if(u.has){
+    h+='<div class="risk">'+row('Total added','+ '+u2(u.added))+row('Withdrawn','− '+u2(u.withdrawn))+row('Spent on buys','− '+u2(u.spent))+row('Returned from sales','+ '+u2(u.returned))+row('Fees','− '+u2(u.fees))+'</div>';
+    if(u.noPrice)h+=`<p class="note-box" style="margin-top:10px">${u.noPrice} ${u.noPrice===1?'buy has':'buys have'} no buy price, so nothing was taken from USDT for ${u.noPrice===1?'it':'them'}.</p>`;
+  }
+  $('usdtSummary').innerHTML=h;
+  const list=usdt.slice().sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
+  $('usdtHist').innerHTML=list.length?list.map(x=>`<div class="u-hist ${x.type}"><i class="u-d"></i><div class="u-m"><b>${x.type==='in'?'Added':'Withdrawn'}</b><small>${dayLabel(x.date)} ${x.date.slice(0,4)}${x.note?' · '+esc(x.note):''}</small></div><span class="u-a sensitive ${x.type}">${x.type==='in'?'+':'−'} ${u2(x.amt)}</span><button class="ibtn del" aria-label="Delete entry" onclick="delUsdt('${esc(x.id)}')">${ic('trash',16)}</button></div>`).join(''):'<p class="note-box">Nothing yet. Add the USDT you hold to begin.</p>';
+}
+window.saveUsdt=type=>{
+  const amt=parseFloat($('usdtAmt').value),hint=$('usdtFormHint');
+  if(!(amt>0)){hint.textContent='Enter an amount';hint.className='hint err';return;}
+  if(type==='out'&&amt>Math.max(0,usdtStats().remaining)+1e-9){hint.textContent=`You only have ${u2(Math.max(0,usdtStats().remaining))} USDT remaining`;hint.className='hint err';return;}
+  usdt.push({id:uid(),type,amt,date:$('usdtDate').value||todayISO(),note:$('usdtNote').value.trim()});
+  $('usdtAmt').value='';$('usdtNote').value='';hint.textContent='';hint.className='hint';
+  showToast(type==='in'?`${u2(amt)} USDT added`:`${u2(amt)} USDT withdrawn`,'success');
+  saveCloud();renderUsdt();render();
+};
+window.delUsdt=id=>{
+  if(!confirm('Delete this entry? Remaining will be recalculated.'))return;
+  usdt=usdt.filter(x=>x.id!==id);
+  saveCloud();renderUsdt();render();
+};
+// Hint in the Add buy sheet: what is left after this buy
+function updateUsdtHint(){
+  const box=$('usdtHint'),u=usdtStats();
+  const amt=parseFloat($('amtInput').value),buy=parseFloat($('buyInput').value)||0,fee=Math.max(0,parseFloat($('feeInput').value)||0);
+  const date=$('dateInput').value;
+  if(!u.has||!(amt>0)){box.hidden=true;return;}
+  box.hidden=false;
+  if(!(buy>0)){box.className='u-hint mute';box.textContent='No buy price, so nothing is taken from USDT';return;}
+  if(!date||date<u.start){box.className='u-hint mute';box.textContent='Dated before your first USDT deposit, not counted';return;}
+  const left=u.remaining-amt*buy-fee;
+  box.className='u-hint'+(left<0?' bad':'');
+  box.innerHTML=left<0?`<span>Not enough USDT</span><b>${u2(-left)} short</b>`:`<span>USDT left after this buy</span><b>${u2(left)}</b>`;
+}
+['amtInput','buyInput','feeInput','dateInput'].forEach(id=>$(id).addEventListener('input',updateUsdtHint));
+
 function historyStats(){
   const h=history.slice().sort((a,b)=>a.d<b.d?-1:1);
   const out={n:h.length,first:h[0]?.d||null,best:null,worst:null,drop:null,months:[],estimated:h.some(x=>x.b)};
@@ -1722,7 +1843,8 @@ function render(){
   if(!has){
     $('balanceCards').hidden=true;
     $('allocWrap').hidden=true;
-    $('groups').innerHTML=`<div class="empty"><h3>No holdings yet</h3><p>Add your first buy to start tracking your balance and profit.</p><button class="btn primary" onclick="openModal(null)">Add buy</button></div>`;
+    $('groups').innerHTML=`<div class="empty"><h3>No holdings yet</h3><p>Add your first buy to start tracking your balance and profit.</p><button class="btn primary" onclick="openModal(null)">Add buy</button></div>`+cashHTML();
+    updateUsdtMenu();
     return;
   }
 
@@ -1788,7 +1910,8 @@ function render(){
   let html='';
   if(shown.length)html+=`<div class="holdings">${shown.map(it=>coinHTML(it,portfolio.indexOf(it))).join('')}</div>`;
   if(!html)html=`<div class="empty"><h3>No open positions</h3><p>Everything is sold. Your profit and loss is saved in Trades.</p><button class="btn primary" onclick="openModal(null)">Add buy</button></div>`;
-  $('groups').innerHTML=html;
+  $('groups').innerHTML=html+cashHTML();
+  updateUsdtMenu();
 }
 
 function levelRow(label,price,hit,p){
@@ -2156,6 +2279,7 @@ window.openModal=cardKey=>{
     $('selCoinBox').hidden=true;
   }
   $('modal').hidden=false;
+  updateUsdtHint();
   setTimeout(()=>{(cardKey?$('amtInput'):$('coinSearch')).focus();},300);
 };
 function showDCAInfo(item){
