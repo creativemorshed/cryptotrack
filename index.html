@@ -528,7 +528,7 @@
         </div>
         <p class="note-box" id="rateNote" hidden></p>
         <div class="setting fee-row">
-          <label for="feePct" class="fee-l"><span class="fee-ic">%</span><span class="fee-t">Default trading fee</span></label>
+          <label for="feePct" class="fee-l"><span class="fee-ic">%</span><span class="fee-t">Default fee (BNB)</span></label>
           <div class="fee-in"><input class="input mini" id="feePct" type="number" inputmode="decimal" step="0.01" min="0" max="10" placeholder="Custom" aria-label="Custom default trading fee in percent"/><span class="fee-u">%</span></div>
         </div>
         <div class="setting">
@@ -920,7 +920,7 @@ function splitPortfolio(list){
   return spot;
 }
 let selCoin=null,searchTO=null,openCard=null,currentUser=null,unsub=null;const posType='spot';
-const feePct=()=>Math.max(0,parseFloat(store.get('ct-fee','0'))||0);
+const feePct=()=>Math.max(0,parseFloat(store.get('ct-fee','0.075'))||0);
 let valuesHidden=false,allocOpen=false,alDir='above';
 let refreshSecs=parseInt(store.get('ct-refresh','120'),10);if(isNaN(refreshSecs))refreshSecs=120;
 let themePref=store.get('ct-theme','system');
@@ -1653,7 +1653,7 @@ function usdtStats(){
     (it.buys||[]).forEach(b=>{if(!b.date||b.date<start)return;if(b.price>0)spent+=b.qty*b.price;else noPrice++;fees+=b.fee||0;});
     (it.sells||[]).forEach(x=>{if(!x.date||x.date<start)return;returned+=x.qty*x.price;fees+=x.fee||0;});
   });
-  return{added,withdrawn,net:added-withdrawn,start,spent,returned,fees,noPrice,remaining:added-withdrawn-spent+returned-fees,has:usdt.length>0};
+  return{added,withdrawn,net:added-withdrawn,start,spent,returned,fees,noPrice,remaining:added-withdrawn-spent+returned,has:usdt.length>0};
 }
 function cashHTML(){
   const u=usdtStats();
@@ -1696,7 +1696,7 @@ function updateUsdtHint(){
   box.hidden=false;
   if(!(buy>0)){box.className='u-hint mute';box.textContent='No buy price, so nothing is taken from USDT';return;}
   if(!date||date<u.start){box.className='u-hint mute';box.textContent='Dated before your first USDT deposit, not counted';return;}
-  const left=u.remaining-amt*buy-fee;
+  const left=u.remaining-amt*buy;
   box.className='u-hint'+(left<0?' bad':'');
   box.innerHTML=left<0?`<span>Not enough USDT</span><b>${u2(-left)} short</b>`:`<span>USDT left after this buy</span><b>${u2(left)}</b>`;
 }
@@ -2377,7 +2377,7 @@ let feeTouched=false,sellFeeTouched=false;
 function autoFee(input,hint,qty,price,touched){
   const pct=feePct();
   if(touched)return;
-  if(pct>0&&qty>0&&price>0){input.value=String(Number((qty*price*pct/100).toFixed(4)));hint.textContent=`Auto: ${pct}%. Edit if different.`;}
+  if(pct>0&&qty>0&&price>0){input.value=String(Number((qty*price*pct/100).toFixed(4)));hint.textContent=`Auto: ${pct}%, paid in BNB. Edit if different.`;}
   else{input.value='';hint.textContent='';}
 }
 function buyFeeAuto(){
