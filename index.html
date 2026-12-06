@@ -297,6 +297,10 @@
     /* ───────── Positions ───────── */
     .head-card{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--surface);border-radius:18px;box-shadow:0 0 0 1px var(--line),0 8px 20px -14px rgba(15,23,42,.35);padding:10px 10px 10px 16px}
     .sect-head{margin:24px 16px 12px}
+    .bs-card{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px}
+    .bs-btn{display:flex;align-items:center;justify-content:center;text-align:center;border:0;border-radius:12px;padding:14px 0;font:800 15px/1 var(--display);letter-spacing:.08em;cursor:pointer;color:#fff}
+    .bs-btn.b-buy{background:var(--gain)}.bs-btn.b-sell{background:var(--loss)}
+    .bs-btn:active{transform:scale(.98)}
     .head-card .sheet-title,.head-card .sect-title{margin:0}
     .head-card .sheet-title{font-size:20px}
     .trades-head{margin-bottom:14px}
@@ -523,10 +527,6 @@
           </div>
         </div>
         <p class="note-box" id="rateNote" hidden></p>
-        <button class="setting fee-row" id="usdtMenuBtn" onclick="closeUserMenu();openUsdt()" style="width:100%;text-align:left">
-          <span class="fee-l"><span class="fee-ic" style="background:#26A17B;color:#fff">₮</span><span class="fee-t">USDT balance</span></span>
-          <b class="sensitive" id="usdtMenuVal" style="font-size:14px">—</b>
-        </button>
         <div class="setting fee-row">
           <label for="feePct" class="fee-l"><span class="fee-ic">%</span><span class="fee-t">Default trading fee</span></label>
           <div class="fee-in"><input class="input mini" id="feePct" type="number" inputmode="decimal" step="0.01" min="0" max="10" placeholder="Custom" aria-label="Custom default trading fee in percent"/><span class="fee-u">%</span></div>
@@ -604,9 +604,9 @@
       <div class="legend" id="allocLegend" hidden></div>
     </section>
 
-    <div class="sect-head head-card">
-      <div class="sect-title">Positions <span class="n" id="holdingsCount"></span></div>
-      <button class="btn primary sm" id="openAddBtn"><span data-ic="plus" data-size="16"></span>Add buy</button>
+    <div class="sect-head head-card bs-card">
+      <button class="bs-btn b-buy" id="openAddBtn">BUY</button>
+      <button class="bs-btn b-sell" id="openSellBtn" onclick="openManualSell()">SELL</button>
     </div>
 
     <div class="colhead" id="colHead" hidden>
@@ -1635,18 +1635,13 @@ function usdtStats(){
     (it.buys||[]).forEach(b=>{if(!b.date||b.date<start)return;if(b.price>0)spent+=b.qty*b.price;else noPrice++;fees+=b.fee||0;});
     (it.sells||[]).forEach(x=>{if(!x.date||x.date<start)return;returned+=x.qty*x.price;fees+=x.fee||0;});
   });
-  return{added,withdrawn,start,spent,returned,fees,noPrice,remaining:added-withdrawn-spent+returned-fees,has:usdt.length>0};
+  return{added,withdrawn,net:added-withdrawn,start,spent,returned,fees,noPrice,remaining:added-withdrawn-spent+returned-fees,has:usdt.length>0};
 }
 function cashHTML(){
   const u=usdtStats();
   if(!u.has)return`<div class="cash-sec">Cash</div><button class="coin cash empty-cash" onclick="openUsdt()"><span class="cash-ic">₮</span><span class="coin-id"><span class="coin-name">USDT</span><span class="coin-meta">Not added yet</span></span><span class="cash-add">+ Add</span><span></span></button>`;
   const neg=u.remaining<0;
   return`<div class="cash-sec">Cash</div><button class="coin cash" onclick="openUsdt()"><span class="cash-ic">₮</span><span class="coin-id"><span class="coin-name">USDT</span><span class="coin-meta">${neg?'Short by':'Remaining'}</span></span><span class="coin-num"><span class="coin-val sensitive ${neg?'neg':''}">${u2(Math.abs(u.remaining))}</span><span class="coin-meta sensitive">${neg?'USDT':'≈ $'+u2(u.remaining)}</span></span><span class="tm-chev" style="transform:rotate(-90deg)">${ic('chevron',14)}</span></button>`;
-}
-function updateUsdtMenu(){
-  const u=usdtStats(),el=$('usdtMenuVal');
-  el.textContent=u.has?u2(u.remaining)+' USDT':'Add';
-  el.style.color=u.has&&u.remaining<0?'var(--loss)':'';
 }
 window.openUsdt=()=>{
   $('usdtDate').value=todayISO();$('usdtAmt').value='';$('usdtNote').value='';$('usdtFormHint').textContent='';
@@ -1655,14 +1650,8 @@ window.openUsdt=()=>{
 };
 window.closeUsdt=()=>{$('usdtModal').hidden=true;};
 function renderUsdt(){
-  const u=usdtStats(),neg=u.remaining<0;
-  const row=(l,v,c)=>`<div class="risk-row"><span>${l}</span><b class="sensitive ${c||''}">${v}</b></div>`;
-  let h=`<div class="u-big"><div class="k">${neg?'Short by':'Remaining'}</div><div class="n sensitive ${neg?'neg':''}">${u2(Math.abs(u.remaining))} <span>USDT</span></div><div class="s">${u.has&&u.start?'Counting trades from '+dayLabel(u.start)+' '+u.start.slice(0,4):'Add USDT to start counting'}</div></div>`;
-  if(u.has){
-    h+='<div class="risk">'+row('Total added','+ '+u2(u.added))+row('Withdrawn','− '+u2(u.withdrawn))+row('Spent on buys','− '+u2(u.spent))+row('Returned from sales','+ '+u2(u.returned))+row('Fees','− '+u2(u.fees))+'</div>';
-    if(u.noPrice)h+=`<p class="note-box" style="margin-top:10px">${u.noPrice} ${u.noPrice===1?'buy has':'buys have'} no buy price, so nothing was taken from USDT for ${u.noPrice===1?'it':'them'}.</p>`;
-  }
-  $('usdtSummary').innerHTML=h;
+  const u=usdtStats();
+  $('usdtSummary').innerHTML=`<div class="u-big"><div class="k">Total Investment</div><div class="n sensitive">$${u2(u.net)} <span>USDT</span></div><div class="s">${u.has&&u.start?'Counting trades from '+dayLabel(u.start)+' '+u.start.slice(0,4):'Add USDT to start counting'}</div></div>`;
   const list=usdt.slice().sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
   $('usdtHist').innerHTML=list.length?list.map(x=>`<div class="u-hist ${x.type}"><i class="u-d"></i><div class="u-m"><b>${x.type==='in'?'Added':'Withdrawn'}</b><small>${dayLabel(x.date)} ${x.date.slice(0,4)}${x.note?' · '+esc(x.note):''}</small></div><span class="u-a sensitive ${x.type}">${x.type==='in'?'+':'−'} ${u2(x.amt)}</span><button class="ibtn del" aria-label="Delete entry" onclick="delUsdt('${esc(x.id)}')">${ic('trash',16)}</button></div>`).join(''):'<p class="note-box">Nothing yet. Add the USDT you hold to begin.</p>';
 }
@@ -1839,12 +1828,10 @@ function render(){
   const has=portfolio.length>0;
   const opens=openItems();
   $('summaryCard').hidden=!has;
-  $('holdingsCount').textContent=opens.length?String(opens.length):'';
   if(!has){
     $('balanceCards').hidden=true;
     $('allocWrap').hidden=true;
     $('groups').innerHTML=`<div class="empty"><h3>No holdings yet</h3><p>Add your first buy to start tracking your balance and profit.</p><button class="btn primary" onclick="openModal(null)">Add buy</button></div>`+cashHTML();
-    updateUsdtMenu();
     return;
   }
 
@@ -1854,7 +1841,7 @@ function render(){
 
   // Hero
   $('totalValue').textContent=cUSD(balance);
-  $('totMargin').textContent=cUSD(marginSum);
+  {const ua=usdtStats();$('totMargin').textContent=cUSD(ua.has?ua.net:marginSum);}
   let day=0,dayOK=false;
   opens.forEach(it=>{
     const pc=priceCache[it.coinId];
@@ -1911,7 +1898,6 @@ function render(){
   if(shown.length)html+=`<div class="holdings">${shown.map(it=>coinHTML(it,portfolio.indexOf(it))).join('')}</div>`;
   if(!html)html=`<div class="empty"><h3>No open positions</h3><p>Everything is sold. Your profit and loss is saved in Trades.</p><button class="btn primary" onclick="openModal(null)">Add buy</button></div>`;
   $('groups').innerHTML=html+cashHTML();
-  updateUsdtMenu();
 }
 
 function levelRow(label,price,hit,p){
