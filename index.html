@@ -152,7 +152,11 @@
     .fee-row{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--surface);border-radius:var(--r-md);box-shadow:0 0 0 1px var(--line),0 4px 14px -8px rgba(15,23,42,.25);padding:10px 10px 10px 12px}
     .fee-l{display:flex;align-items:center;gap:8px;min-width:0}
     .fee-ic{width:26px;height:26px;border-radius:8px;background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--text);display:grid;place-items:center;font-size:14px;font-weight:800;flex-shrink:0}
-    .fee-t{font-size:13px;font-weight:600;color:var(--text);white-space:nowrap}
+    .fee-t{font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;display:block}
+    .fee-sub{display:block;font-size:11px;color:var(--muted);margin-top:1px}
+    .sw{width:44px;height:26px;border-radius:13px;background:var(--line);position:relative;flex-shrink:0;transition:background .15s}
+    .sw:after{content:'';position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .15s}
+    #feeSwitch[aria-checked="true"] .sw{background:var(--gain)}#feeSwitch[aria-checked="true"] .sw:after{transform:translateX(18px)}
     .fee-in{position:relative;flex-shrink:0}
     .fee-in .input.mini{width:68px;padding:0 24px 0 8px;text-align:right}
     .fee-u{position:absolute;right:11px;top:50%;transform:translateY(-50%);font-size:13px;font-weight:600;color:var(--muted);pointer-events:none}
@@ -527,10 +531,10 @@
           </div>
         </div>
         <p class="note-box" id="rateNote" hidden></p>
-        <div class="setting fee-row">
-          <label for="feePct" class="fee-l"><span class="fee-ic">%</span><span class="fee-t">Default trading fee</span></label>
-          <div class="fee-in"><input class="input mini" id="feePct" type="number" inputmode="decimal" step="0.01" min="0" max="10" placeholder="Custom" aria-label="Custom default trading fee in percent"/><span class="fee-u">%</span></div>
-        </div>
+        <button class="setting fee-row" id="feeSwitch" role="switch" aria-checked="true" style="width:100%;text-align:left">
+          <span class="fee-l"><span class="fee-ic">%</span><span><span class="fee-t">Binance fee</span><span class="fee-sub">0.075% · paid in BNB</span></span></span>
+          <span class="sw"></span>
+        </button>
         <div class="setting">
           <label class="k" for="refreshSel">Refresh prices</label>
           <select class="input" id="refreshSel">
@@ -643,7 +647,6 @@
       <div class="field"><label class="label" for="editDate">Date</label><input class="input" id="editDate" type="date"/></div>
       <div class="field"><label class="label" for="editNote">Note</label><input class="input" id="editNote" type="text" placeholder="e.g. DCA #2" maxlength="40"/></div>
     </div>
-    <div class="field"><label class="label" for="editFee">Fee (USD)</label><input class="input" id="editFee" type="number" inputmode="decimal" step="any" min="0" placeholder="0.00"/></div>
     <div class="btns">
       <button class="btn ghost" onclick="closeEditBuy()">Cancel</button>
       <button class="btn primary" onclick="saveEditBuy()">Save changes</button>
@@ -727,10 +730,7 @@
       <div class="field"><label class="label" for="sellPrice" id="sellPriceLabel">Sell price (USD)</label><input class="input" id="sellPrice" type="number" inputmode="decimal" step="any" min="0" placeholder="0.00"/></div>
       <div class="field"><label class="label" for="sellDate">Date</label><input class="input" id="sellDate" type="date"/></div>
     </div>
-    <div class="row2">
-      <div class="field"><label class="label" for="sellFee">Fee (USD)</label><input class="input" id="sellFee" type="number" inputmode="decimal" step="any" min="0" placeholder="0.00"/><div class="hint" id="sellFeeHint"></div></div>
-      <div class="field"><label class="label" for="sellNote">Note</label><input class="input" id="sellNote" type="text" placeholder="e.g. took profit" maxlength="40"/></div>
-    </div>
+    <div class="field"><label class="label" for="sellNote">Note</label><input class="input" id="sellNote" type="text" placeholder="e.g. took profit" maxlength="40"/></div>
     <div class="preview" id="sellPreview" hidden>
       <div><div class="k">Realized profit / loss</div><div class="pv-v" id="sv-real">—</div></div>
       <div><div class="k">Exit value</div><div class="pv-v" id="sv-exit">—</div></div>
@@ -861,7 +861,6 @@
       <div class="field"><label class="label" for="dateInput">Date</label><input class="input" id="dateInput" type="date"/></div>
       <div class="field"><label class="label" for="noteInput">Note</label><input class="input" id="noteInput" type="text" placeholder="e.g. DCA #2" maxlength="40"/></div>
     </div>
-    <div class="field"><label class="label" for="feeInput">Fee (USD)</label><input class="input" id="feeInput" type="number" inputmode="decimal" step="any" min="0" placeholder="0.00"/><div class="hint" id="feeHint"></div></div>
     <div class="preview" id="previewBox" hidden>
       <div><div class="k">Current value</div><div class="pv-v" id="pv-val">—</div></div>
       <div><div class="k">New avg buy</div><div class="pv-v" id="pv-avg">—</div></div>
@@ -920,7 +919,11 @@ function splitPortfolio(list){
   return spot;
 }
 let selCoin=null,searchTO=null,openCard=null,currentUser=null,unsub=null;const posType='spot';
-const feePct=()=>Math.max(0,parseFloat(store.get('ct-fee','0'))||0);
+// Binance with BNB fee payment: 0.1% less the 25% BNB discount. Worked out here, never typed in.
+// It counts against profit and loss but never comes out of the USDT balance (BNB pays it).
+const FEE_RATE=0.00075;
+const feeOn=()=>store.get('ct-fee-on','1')!=='0';
+const feeOf=(qty,price)=>feeOn()&&qty>0&&price>0?qty*price*FEE_RATE:0;
 let valuesHidden=false,allocOpen=false,alDir='above';
 let refreshSecs=parseInt(store.get('ct-refresh','120'),10);if(isNaN(refreshSecs))refreshSecs=120;
 let themePref=store.get('ct-theme','system');
@@ -1072,12 +1075,12 @@ function dca(item){
   const tot=()=>lots.reduce((a,l)=>({q:a.q+l.q,c:a.c+l.c}),{q:0,c:0});
   for(const e of ev){
     if(e.t==='b'){
-      const b=e.x,fee=b.fee>0?b.fee:0,v=b.qty*(b.price||0)+fee;   // the fee is part of what you paid
+      const b=e.x,fee=feeOf(b.qty,b.price),v=b.qty*(b.price||0)+fee;   // the fee is part of what you paid
       lots.push({id:b.id,q:b.qty,c:v});boughtValue+=v;fees+=fee;
     }else{
       const T=tot();
       if(!(T.q>EPS))continue;
-      const sl=e.x,q=Math.min(sl.qty,T.q),fee=sl.fee>0?sl.fee:0;
+      const sl=e.x,q=Math.min(sl.qty,T.q),fee=feeOf(q,sl.price);
       let basis=0,left=q;
       const pick=sl.lot&&lots.find(l=>l.id===sl.lot&&l.q>EPS);
       if(pick){
@@ -1315,8 +1318,12 @@ document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='visible'&&refreshSecs>0&&portfolio.length&&currentUser&&Date.now()-lastUpdate>refreshSecs*1000)doRefresh();
 });
 $('refreshSel').value=String(refreshSecs);
-$('feePct').value=feePct()||'';
-$('feePct').addEventListener('input',e=>{const v=Math.min(10,Math.max(0,parseFloat(e.target.value)||0));store.set('ct-fee',String(v));});
+const syncFeeSwitch=()=>$('feeSwitch').setAttribute('aria-checked',feeOn()?'true':'false');
+syncFeeSwitch();
+$('feeSwitch').addEventListener('click',()=>{
+  store.set('ct-fee-on',feeOn()?'0':'1');syncFeeSwitch();
+  render();afterLedgerChange('');
+});
 $('refreshSel').addEventListener('change',e=>{
   refreshSecs=parseInt(e.target.value,10);
   store.set('ct-refresh',String(refreshSecs));
@@ -1398,7 +1405,7 @@ function periodStats(){
     profitNow+=profitOf(it,d,p);
     boughtNow+=d.boughtValue;
     for(const b of it.buys||[]){
-      if(iso0==null||(b.date||'')>iso0)inflow+=b.qty*(b.price||0)+(b.fee>0?b.fee:0);
+      if(iso0==null||(b.date||'')>iso0)inflow+=b.qty*(b.price||0)+feeOf(b.qty,b.price);
     }
     if(iso0!=null){const st=stateOn(it,iso0);if(st)held.push({it,st});}
   }
@@ -1563,9 +1570,9 @@ function tradeMonths(){
       const m=sl.date.slice(0,7);
       (map[m]=map[m]||{m,total:0,wins:0,losses:0,fees:0,rows:[]});
       const g=map[m];
-      g.total+=inf.real;g.fees+=sl.fee>0?sl.fee:0;
+      g.total+=inf.real;g.fees+=feeOf(sl.qty,sl.price);
       if(inf.real>0)g.wins++;else if(inf.real<0)g.losses++;
-      g.rows.push({key:keyOf(it),id:sl.id,date:sl.date,symbol:(it.symbol||it.name||'').toUpperCase(),qty:sl.qty,price:sl.price,real:inf.real,pct:cost>0?inf.real/cost*100:null,fee:sl.fee>0?sl.fee:0});
+      g.rows.push({key:keyOf(it),id:sl.id,date:sl.date,symbol:(it.symbol||it.name||'').toUpperCase(),qty:sl.qty,price:sl.price,real:inf.real,pct:cost>0?inf.real/cost*100:null,fee:feeOf(sl.qty,sl.price)});
     }
   }
   const out=Object.values(map).sort((a,b)=>a.m<b.m?1:-1);
@@ -1641,7 +1648,7 @@ window.closeTrades=()=>{$('tradesModal').hidden=true;};
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // USDT balance
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// Remaining = added - withdrawn - buys (price x qty) + sales - fees.
+// Remaining = added - withdrawn - buys (price x qty) + sales. Fees are paid in BNB, so they are not part of it.
 // Only trades dated on or after your first deposit count, so older trades never push it negative.
 const u2=n=>n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 function usdtStats(){
@@ -1650,10 +1657,10 @@ function usdtStats(){
   const start=ins.reduce((m,x)=>(!m||x.date<m)?x.date:m,'');
   let spent=0,returned=0,fees=0,noPrice=0;
   if(start)portfolio.forEach(it=>{
-    (it.buys||[]).forEach(b=>{if(!b.date||b.date<start)return;if(b.price>0)spent+=b.qty*b.price;else noPrice++;fees+=b.fee||0;});
-    (it.sells||[]).forEach(x=>{if(!x.date||x.date<start)return;returned+=x.qty*x.price;fees+=x.fee||0;});
+    (it.buys||[]).forEach(b=>{if(!b.date||b.date<start)return;if(b.price>0)spent+=b.qty*b.price;else noPrice++;});
+    (it.sells||[]).forEach(x=>{if(!x.date||x.date<start)return;returned+=x.qty*x.price;});
   });
-  return{added,withdrawn,net:added-withdrawn,start,spent,returned,fees,noPrice,remaining:added-withdrawn-spent+returned-fees,has:usdt.length>0};
+  return{added,withdrawn,net:added-withdrawn,start,spent,returned,fees,noPrice,remaining:added-withdrawn-spent+returned,has:usdt.length>0};
 }
 function cashHTML(){
   const u=usdtStats();
@@ -1690,17 +1697,17 @@ window.delUsdt=id=>{
 // Hint in the Add buy sheet: what is left after this buy
 function updateUsdtHint(){
   const box=$('usdtHint'),u=usdtStats();
-  const amt=parseFloat($('amtInput').value),buy=parseFloat($('buyInput').value)||0,fee=Math.max(0,parseFloat($('feeInput').value)||0);
+  const amt=parseFloat($('amtInput').value),buy=parseFloat($('buyInput').value)||0;
   const date=$('dateInput').value;
   if(!u.has||!(amt>0)){box.hidden=true;return;}
   box.hidden=false;
   if(!(buy>0)){box.className='u-hint mute';box.textContent='No buy price, so nothing is taken from USDT';return;}
   if(!date||date<u.start){box.className='u-hint mute';box.textContent='Dated before your first USDT deposit, not counted';return;}
-  const left=u.remaining-amt*buy-fee;
+  const left=u.remaining-amt*buy;
   box.className='u-hint'+(left<0?' bad':'');
   box.innerHTML=left<0?`<span>Not enough USDT</span><b>${u2(-left)} short</b>`:`<span>USDT left after this buy</span><b>${u2(left)}</b>`;
 }
-['amtInput','buyInput','feeInput','dateInput'].forEach(id=>$(id).addEventListener('input',updateUsdtHint));
+['amtInput','buyInput','dateInput'].forEach(id=>$(id).addEventListener('input',updateUsdtHint));
 
 function historyStats(){
   const h=history.slice().sort((a,b)=>a.d<b.d?-1:1);
@@ -1947,7 +1954,7 @@ function coinHTML(item,idx){
       <span class="buy-n">${bi+1}</span>
       <div class="buy-info">
         <div class="buy-main"><span class="sensitive">${fNum(b.qty)} ${esc(item.symbol)}</span><span class="sensitive">${p>0?cPrice(p*b.qty):'—'}</span></div>
-        <div class="buy-sub"><span>${b.price>0?'Bought at '+cUSD(b.price):'No buy price'}${b.fee>0?` · fee ${cUSD(b.fee)}`:''}</span>${bPnl!==null?`<span class="${sgnCls(bPnl)} sensitive">${fPctS(bPnl)}</span>`:''}</div>
+        <div class="buy-sub"><span>${b.price>0?'Bought at '+cUSD(b.price):'No buy price'}${feeOf(b.qty,b.price)>0?` · fee ${cUSD(feeOf(b.qty,b.price))}`:''}</span>${bPnl!==null?`<span class="${sgnCls(bPnl)} sensitive">${fPctS(bPnl)}</span>`:''}</div>
         ${extra?`<div class="buy-sub"><span>${extra}</span></div>`:''}
       </div>
       <button class="ibtn" aria-label="Edit buy" onclick="openEditBuy('${esc(key)}','${esc(b.id)}')">${ic('pencil',16)}</button>
@@ -1963,7 +1970,7 @@ function coinHTML(item,idx){
       <span class="buy-n">S${si+1}</span>
       <div class="buy-info">
         <div class="buy-main"><span class="sensitive">${fNum(sl.qty)} ${esc(item.symbol)}</span><span class="sensitive">${cPrice(sl.qty*sl.price)}</span></div>
-        <div class="buy-sub"><span>Sold at ${cUSD(sl.price)}${sl.fee>0?` · fee ${cUSD(sl.fee)}`:''}</span>${real!=null?`<span class="${sgnCls(real)} sensitive">${cPnl(real)}</span>`:''}</div>
+        <div class="buy-sub"><span>Sold at ${cUSD(sl.price)}${feeOf(sl.qty,sl.price)>0?` · fee ${cUSD(feeOf(sl.qty,sl.price))}`:''}</span>${real!=null?`<span class="${sgnCls(real)} sensitive">${cPnl(real)}</span>`:''}</div>
         ${extra?`<div class="buy-sub"><span>${extra}</span></div>`:''}
       </div>
       <span class="ibtn"></span>
@@ -2206,7 +2213,6 @@ window.openEditBuy=(cardKey,buyId)=>{
   $('editCoinName').textContent=`${item.name} (${item.symbol})`;
   $('editAmt').value=b.qty||'';
   $('editPrice').value=b.price||'';
-  $('editFee').value=b.fee||'';
   $('editDate').value=b.date||'';
   $('editNote').value=b.note||'';
   $('editBuyModal').hidden=false;
@@ -2219,7 +2225,7 @@ window.saveEditBuy=()=>{
   const price=parseFloat($('editPrice').value)||0;
   if(!amt||isNaN(amt)||amt<=0){showToast('Enter a quantity above 0','error');return;}
   const oldDate=b.date||'';
-  b.qty=amt;b.price=price;b.leverage=1;b.fee=Math.max(0,parseFloat($('editFee').value)||0);
+  b.qty=amt;b.price=price;b.leverage=1;
   b.date=$('editDate').value;
   b.note=$('editNote').value.trim();
   closeEditBuy();
@@ -2260,8 +2266,7 @@ window.delCoin=cardKey=>{
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 window.openModal=cardKey=>{
   selCoin=null;
-  feeTouched=false;$('feeHint').textContent='';
-  ['amtInput','buyInput','noteInput','feeInput'].forEach(id=>{$(id).value='';$(id).classList.remove('invalid');});
+  ['amtInput','buyInput','noteInput'].forEach(id=>{$(id).value='';$(id).classList.remove('invalid');});
   $('dateInput').value=new Date().toISOString().split('T')[0];
   $('saveBtn').disabled=true;
   $('previewBox').hidden=true;
@@ -2372,27 +2377,9 @@ window.clearCoin=()=>{
 };
 
 // ── Form validation and preview
-// Fee box: filled in from your default fee % until you type your own number
-let feeTouched=false,sellFeeTouched=false;
-function autoFee(input,hint,qty,price,touched){
-  const pct=feePct();
-  if(touched)return;
-  if(pct>0&&qty>0&&price>0){input.value=String(Number((qty*price*pct/100).toFixed(4)));hint.textContent=`Auto: ${pct}%. Edit if different.`;}
-  else{input.value='';hint.textContent='';}
-}
-function buyFeeAuto(){
-  const amt=parseFloat($('amtInput').value),buy=parseFloat($('buyInput').value);
-  const price=buy>0?buy:(selCoin?.price||priceCache[selCoin?.id]?.usd||0);
-  autoFee($('feeInput'),$('feeHint'),amt,price,feeTouched);
-}
-$('amtInput').addEventListener('input',()=>{buyFeeAuto();validateForm();updatePreview();});
-$('buyInput').addEventListener('input',()=>{buyFeeAuto();validateForm();updatePreview();});
-$('feeInput').addEventListener('input',()=>{
-  feeTouched=$('feeInput').value!=='';
-  $('feeHint').textContent='';
-  if(!feeTouched)buyFeeAuto();
-  updatePreview();
-});
+$('amtInput').addEventListener('input',()=>{validateForm();updatePreview();});
+$('buyInput').addEventListener('input',()=>{validateForm();updatePreview();});
+
 
 function validateForm(){
   const amt=parseFloat($('amtInput').value);
@@ -2418,7 +2405,7 @@ function updatePreview(){
   const price=selCoin.price||priceCache[selCoin.id]?.usd||0;
   const ex=portfolio.find(p=>p.coinId===selCoin.id&&p.posType===posType);
   const entry=buy>0?buy:(price>0?price:0);
-  const fee=Math.max(0,parseFloat($('feeInput').value)||0);
+  const fee=feeOf(amt,entry);
   let newAvg=entry>0?(entry*amt+fee)/amt:entry,newQty=amt;
   if(ex&&entry>0){
     const{qty:eq,cost:ec}=dca(ex);
@@ -2443,8 +2430,7 @@ $('saveBtn').addEventListener('click',()=>{
   const date=$('dateInput').value;
   const note=$('noteInput').value.trim();
   if(!selCoin||!amt||isNaN(amt)||amt<=0)return;
-  const fee=Math.max(0,parseFloat($('feeInput').value)||0);
-  const newBuy={id:uid(),qty:amt,price:buy,date,note,leverage:1,fee};
+  const newBuy={id:uid(),qty:amt,price:buy,date,note,leverage:1};
   const ex=portfolio.find(p=>p.coinId===selCoin.id&&p.posType===posType);
   if(ex){ex.buys.push(newBuy);if(selCoin.image&&!ex.image)ex.image=selCoin.image;}
   else portfolio.push({coinId:selCoin.id,name:selCoin.name,symbol:selCoin.symbol,image:selCoin.image||'',posType,buys:[newBuy]});
@@ -2502,7 +2488,7 @@ function resetSellForm(price){
   $('sellQty').value='';
   $('sellPrice').value=price>0?String(price):'';
   $('sellDate').value=todayISO();
-  $('sellNote').value='';sellFeeTouched=false;$('sellFee').value='';$('sellFeeHint').textContent='';
+  $('sellNote').value='';
 }
 window.openSell=key=>{
   const item=findByKey(key);if(!item)return;
@@ -2548,7 +2534,7 @@ function prefillSellPrice(){
 }
 $('sellCoinSel').addEventListener('change',e=>{
   sellKey=e.target.value;const item=findByKey(sellKey);if(!item)return;
-  fillSellCoin(item);$('sellQty').value='';prefillSellPrice();fillLots();sellFeeAuto();updateSell();
+  fillSellCoin(item);$('sellQty').value='';prefillSellPrice();fillLots();updateSell();
 });
 $('sellLotSel').addEventListener('change',()=>{$('sellQty').value='';updateSell();});
 $('sellDate').addEventListener('input',()=>{fillLots();updateSell();});
@@ -2563,7 +2549,7 @@ function updateSell(){
   else if(q>cap*(1+1e-9)){hint.textContent=`${sellLotId()?'That buy has':('You '+(sellManual?'held':'only hold'))} ${fNumFull(cap)} ${item.symbol}${sellManual&&!sellLotId()?' on that date':''}${sellLotId()?' left':''}`;hint.className='hint err';ok=false;}
   else if(sellManual&&d.qty>EPS)hint.textContent=`You held ${fNumFull(d.qty)} ${item.symbol} on that date`;
   if(ok){
-    const fee=Math.max(0,parseFloat($('sellFee').value)||0);
+    const fee=feeOf(q,pr);
     const sim=sellSim(item,{id:'__preview',qty:q,price:pr,fee,date:$('sellDate').value||todayISO(),lot:sellLotId()||undefined});
     const real=sim.real,pct=sim.avg>0?real/(sim.avg*q)*100:null;
     $('sv-real').textContent=`${fPnl(real)}${pct!=null?` (${fPctS(pct)})`:''}`;
@@ -2576,16 +2562,14 @@ function updateSell(){
   }else $('sellPreview').hidden=true;
   $('sellSaveBtn').disabled=!ok;
 }
-function sellFeeAuto(){autoFee($('sellFee'),$('sellFeeHint'),parseFloat($('sellQty').value),parseFloat($('sellPrice').value),sellFeeTouched);}
-$('sellQty').addEventListener('input',()=>{sellFeeAuto();updateSell();});
-$('sellPrice').addEventListener('input',()=>{sellFeeAuto();updateSell();});
-$('sellFee').addEventListener('input',()=>{sellFeeTouched=$('sellFee').value!=='';$('sellFeeHint').textContent='';if(!sellFeeTouched)sellFeeAuto();updateSell();});
+$('sellQty').addEventListener('input',()=>updateSell());
+$('sellPrice').addEventListener('input',()=>updateSell());
 $('sellQuick').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   const item=findByKey(sellKey);if(!item)return;
   const cap=sellCap(item),pct=+b.dataset.pct;
   $('sellQty').value=String(pct===100?cap:Number((cap*pct/100).toPrecision(12)));
-  sellFeeAuto();updateSell();
+  updateSell();
 });
 window.saveSell=()=>{
   const item=findByKey(sellKey);if(!item)return;
@@ -2595,8 +2579,7 @@ window.saveSell=()=>{
   if(!(q>0)||!(pr>0))return;
   if(q>cap*(1+1e-9)){showToast(`You only held ${fNumFull(cap)} ${item.symbol}`,'error');return;}
   q=Math.min(q,cap);
-  const fee=Math.max(0,parseFloat($('sellFee').value)||0);
-  const entry={id:uid(),qty:q,price:pr,fee,date:$('sellDate').value||todayISO(),note:$('sellNote').value.trim()};
+  const entry={id:uid(),qty:q,price:pr,date:$('sellDate').value||todayISO(),note:$('sellNote').value.trim()};
   if(sellLotId())entry.lot=sellLotId();
   const real=sellSim(item,entry).real;
   (item.sells=item.sells||[]).push(entry);
