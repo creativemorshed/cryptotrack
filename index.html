@@ -177,7 +177,14 @@
     @keyframes pulse{50%{opacity:.3}}
 
     /* ───────── Hero ───────── */
-    .hero{padding:10px 20px 4px}
+    .hero{margin:10px 16px 0;padding:18px 18px 16px;border-radius:22px;background:linear-gradient(160deg,#10243F,#1B3A63);color:#fff;
+      --sub:#BCD0EA;--muted:#9FB6D4;--line:rgba(255,255,255,.16);--raised:rgba(255,255,255,.1);--text:#fff;--accent-text:#FFC861}
+    .hero .hero-value{color:#fff}
+    .hero .pos,.hero .delta.pos{color:#6EE7B7}.hero .neg,.hero .delta.neg{color:#FF8FA0}
+    .hero .delta.pos .d-pct,.hero .delta.pos .d-arrow{background:rgba(110,231,183,.16)}
+    .hero .delta.neg .d-pct,.hero .delta.neg .d-arrow{background:rgba(255,107,127,.18)}
+    .hero .delta.flat .d-pct,.hero .delta.flat .d-arrow{background:rgba(255,255,255,.1)}
+    .hero .seg-btn.on{background:#fff;color:#0F2A4A}
     .hero-top{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--sub);font-size:13px;font-weight:500}
     .sync{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted)}
     .hero-main{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;margin:14px 0 0}
@@ -294,6 +301,13 @@
     .tile-p{font:700 24px/1.1 var(--display);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
     .tile-s{font-size:13px;font-weight:600;color:var(--muted);margin-top:4px;font-variant-numeric:tabular-nums}
     .tile-s.pos{color:var(--gain)}.tile-s.neg{color:var(--loss)}
+    .tiles{margin-top:12px}
+    .tile{display:flex;align-items:center;gap:6px;padding:12px 12px}
+    .tile-k i{display:none}
+    .tile-k{font-size:10px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;flex-shrink:0}
+    .tile-v{font-size:14px;margin:0;flex:1;min-width:2.4ch;overflow:visible;text-overflow:clip}
+    .tile-p{font-size:13px;flex-shrink:0}
+    .tile-s{display:none}
 
     /* ───────── Allocation ───────── */
     .alloc{margin:20px 20px 0}
@@ -313,6 +327,9 @@
     .bs-btn{display:flex;align-items:center;justify-content:center;text-align:center;border:0;border-radius:12px;padding:14px 0;font:800 15px/1 var(--display);letter-spacing:.08em;cursor:pointer;color:#fff}
     .bs-btn.b-buy{background:var(--gain)}.bs-btn.b-sell{background:var(--loss)}
     .bs-btn:active{transform:scale(.98)}
+    .sect-head.bs-card{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + var(--bottom));width:min(448px,calc(100% - 32px));margin:0;z-index:60;padding:8px;gap:8px;border-radius:22px;box-shadow:0 10px 28px rgba(15,23,42,.22),0 0 0 1px var(--line)}
+    .sect-head.bs-card .bs-btn{padding:14px 0;border-radius:16px}
+    .bs-btn.b-sell{background:var(--loss-bg);color:var(--loss)}
     .head-card .sheet-title,.head-card .sect-title{margin:0}
     .head-card .sheet-title{font-size:20px}
     .trades-head{margin-bottom:14px;justify-content:center;text-align:center;padding:14px 16px}
@@ -606,13 +623,13 @@
     <!-- Best and weakest holding -->
     <div class="tiles" id="balanceCards" hidden>
       <div class="tile spot">
-        <div class="tile-k"><i></i>Best Holding</div>
+        <div class="tile-k"><i></i>Best</div>
         <div class="tile-v" id="bestName">—</div>
         <div class="tile-p sensitive" id="bestPct">—</div>
         <div class="tile-s sensitive" id="bestSub">—</div>
       </div>
       <div class="tile worst">
-        <div class="tile-k"><i></i>Worst Holding</div>
+        <div class="tile-k"><i></i>Worst</div>
         <div class="tile-v" id="worstName">—</div>
         <div class="tile-p sensitive" id="worstPct">—</div>
         <div class="tile-s sensitive" id="worstSub">—</div>
@@ -644,7 +661,7 @@
     </div>
 
     <div id="groups"></div>
-    <div style="height:calc(40px + var(--bottom))"></div>
+    <div style="height:calc(110px + var(--bottom))"></div>
   </div>
 </div>
 
