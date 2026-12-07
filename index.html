@@ -153,6 +153,14 @@
     .fee-l{display:flex;align-items:center;gap:8px;min-width:0}
     .fee-ic{width:26px;height:26px;border-radius:8px;background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--text);display:grid;place-items:center;font-size:14px;font-weight:800;flex-shrink:0}
     .fee-t{font-size:13px;font-weight:600;color:var(--text);white-space:nowrap;display:block}
+    .lotc{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--surface);border-radius:14px;box-shadow:0 0 0 1px var(--line);padding:12px 14px;margin-bottom:8px}
+    .lotc.on{background:color-mix(in srgb,var(--accent) 10%,var(--surface));box-shadow:0 0 0 2px var(--accent)}
+    .lotc .dot{width:18px;height:18px;border-radius:50%;border:2px solid var(--line);flex-shrink:0}
+    .lotc.on .dot{border:5px solid var(--accent)}
+    .lotc .lm{flex:1;min-width:0}.lotc .lt{display:block;font-size:14px;font-weight:700;color:var(--text)}
+    .lotc .ls{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+    .lotc .ld{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:7px;background:var(--raised);color:var(--sub);margin-left:6px;vertical-align:1px}
+    .lotc .lp{font-size:13px;font-weight:700;white-space:nowrap}
     .fee-sub{display:block;font-size:11px;color:var(--muted);margin-top:1px}
     .sw{width:44px;height:26px;border-radius:13px;background:var(--line);position:relative;flex-shrink:0;transition:background .15s}
     .sw:after{content:'';position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .15s}
@@ -715,8 +723,8 @@
       <div class="sel-info"><div class="sel-name" id="sellName"></div><div class="sel-price" id="sellMeta"></div></div>
     </div>
     <div class="field" id="sellLotField" hidden>
-      <label class="label" for="sellLotSel">Sell from</label>
-      <select class="input" id="sellLotSel"></select>
+      <div class="label">Sell from</div>
+      <div id="sellLotList" role="radiogroup" aria-label="Sell from"></div>
     </div>
     <div class="field">
       <label class="label" for="sellQty">Quantity</label>
@@ -2459,7 +2467,8 @@ function sellSim(item,entry){
   const c={...item,sells:[...(item.sells||[]),entry]};
   return dca(c).sellInfo[entry.id]||{real:0,avg:0};
 }
-const sellLotId=()=>$('sellLotSel').value||'';
+let sellLot='';
+const sellLotId=()=>sellLot;
 function sellCap(item){
   const d=sellRef(item),id=sellLotId();
   if(id){const l=(d.lots||[]).find(x=>x.id===id);return l?l.q:0;}
@@ -2471,12 +2480,15 @@ function fillLots(){
   const d=sellRef(item),keep=sellLotId();
   const ls=(d.lots||[]).filter(l=>l.q>EPS);
   $('sellLotField').hidden=ls.length<2;
-  const opts=['<option value="">All buys (average cost)</option>'].concat(ls.map(l=>{
+  if(!ls.some(l=>l.id===keep))sellLot='';
+  const px=priceCache[item.coinId]?.usd,sym=esc((item.symbol||'').toUpperCase());
+  const pct=u=>px>0&&u>0?`<span class="lp ${sgnCls(px-u)}">${fPctS((px-u)/u*100)}</span>`:'<span></span>';
+  const tq=ls.reduce((a,l)=>a+l.q,0),tc=ls.reduce((a,l)=>a+l.c,0),avg=tq>0?tc/tq:0;
+  const card=(id,title,sub,u)=>`<button type="button" class="lotc${sellLot===id?' on':''}" role="radio" aria-checked="${sellLot===id}" data-lot="${esc(id)}"><span class="dot"></span><span class="lm"><span class="lt">${title}</span><span class="ls">${sub}</span></span>${pct(u)}</button>`;
+  $('sellLotList').innerHTML=card('','All buys',`Average cost · ${fUSD(avg)}`,avg)+ls.map(l=>{
     const i=(item.buys||[]).findIndex(b=>b.id===l.id),b=(item.buys||[])[i]||{};
-    return `<option value="${esc(l.id)}">Buy #${i+1} · ${fNumFull(l.q)} ${esc((item.symbol||'').toUpperCase())} @ ${fUSD(b.price||0)}${b.date?' · '+esc(b.date):''}</option>`;
-  }));
-  $('sellLotSel').innerHTML=opts.join('');
-  if(ls.some(l=>l.id===keep))$('sellLotSel').value=keep;
+    return card(l.id,`Buy #${i+1}${b.date?`<span class="ld">${esc(b.date)}</span>`:''}`,`${fNumFull(l.q)} ${sym} @ ${fUSD(b.price||0)}`,l.c/l.q);
+  }).join('');
 }
 function fillSellCoin(item){
   const d=dca(item);
@@ -2500,7 +2512,7 @@ window.openSell=key=>{
   $('sellCoinField').hidden=true;$('sellQuick').style.display='';
   fillSellCoin(item);
   resetSellForm(priceCache[item.coinId]?.usd);
-  fillLots();
+  sellLot='';fillLots();
   updateSell();
   $('sellModal').hidden=false;
   setTimeout(()=>$('sellQty').focus(),300);
@@ -2521,7 +2533,7 @@ window.openManualSell=(prefill)=>{
   fillSellCoin(findByKey(sellKey));
   resetSellForm(0);
   prefillSellPrice();
-  fillLots();
+  sellLot='';fillLots();
   updateSell();
   $('sellModal').hidden=false;
   setTimeout(()=>$('sellQty').focus(),300);
@@ -2534,9 +2546,12 @@ function prefillSellPrice(){
 }
 $('sellCoinSel').addEventListener('change',e=>{
   sellKey=e.target.value;const item=findByKey(sellKey);if(!item)return;
-  fillSellCoin(item);$('sellQty').value='';prefillSellPrice();fillLots();updateSell();
+  fillSellCoin(item);$('sellQty').value='';sellLot='';prefillSellPrice();fillLots();updateSell();
 });
-$('sellLotSel').addEventListener('change',()=>{$('sellQty').value='';updateSell();});
+$('sellLotList').addEventListener('click',e=>{
+  const b=e.target.closest('.lotc');if(!b)return;
+  sellLot=b.dataset.lot||'';$('sellQty').value='';fillLots();updateSell();
+});
 $('sellDate').addEventListener('input',()=>{fillLots();updateSell();});
 window.closeSell=()=>{$('sellModal').hidden=true;sellKey=null;sellManual=false;};
 function updateSell(){
