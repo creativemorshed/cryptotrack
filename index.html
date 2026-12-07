@@ -377,6 +377,16 @@
     .buy-main{font-weight:600;font-size:13px;display:flex;justify-content:space-between;gap:8px}
     .buy-sub{font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:8px}
     .buy-info{display:flex;flex-direction:column;gap:2px;min-width:0}
+    .lotcard{background:var(--raised);border-radius:14px;padding:11px 12px;margin-top:8px}
+    .lot-h{display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:700}
+    .lot-h .t{flex:1;min-width:0}
+    .lot-bar{height:6px;border-radius:3px;background:var(--line);margin:8px 0 6px;overflow:hidden}
+    .lot-bar i{display:block;height:100%;background:var(--c,var(--accent));border-radius:3px}
+    .lot-s{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--muted)}
+    .lot-sold{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);display:flex;align-items:center;gap:6px;font-size:12px;color:var(--sub)}
+    .lot-sold span{flex:1;min-width:0}
+    .sold-toggle{display:block;width:100%;margin-top:10px;padding:8px;font-size:12px;font-weight:600;color:var(--muted);border-radius:10px;text-align:center}
+    .sold-toggle:hover{background:var(--raised)}
     .ibtn{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;color:var(--muted)}
     .ibtn:hover{background:var(--raised);color:var(--text)}
     .ibtn.del:hover{color:var(--loss)}
@@ -1091,6 +1101,7 @@ function dca(item){
       const sl=e.x,q=Math.min(sl.qty,T.q),fee=feeOf(q,sl.price);
       let basis=0,left=q;
       const pick=sl.lot&&lots.find(l=>l.id===sl.lot&&l.q>EPS);
+      const usedLot=pick&&Math.min(left,pick.q)>=q-EPS?pick.id:'';   // the whole sale came out of one named buy
       if(pick){
         const t=Math.min(left,pick.q),part=pick.c*(t/pick.q);
         basis+=part;pick.c-=part;pick.q-=t;left-=t;
@@ -1102,7 +1113,7 @@ function dca(item){
       lots=lots.filter(l=>l.q>EPS);
       const real=sl.price*q-fee-basis;
       realized+=real;soldValue+=q*sl.price-fee;soldQty+=q;fees+=fee;
-      sellInfo[sl.id]={real,avg:q>0?basis/q:0};
+      sellInfo[sl.id]={real,avg:q>0?basis/q:0,lot:usedLot};
     }
   }
   const T=tot(),qty=T.q>EPS?T.q:0,posSize=qty>0?T.c:0;
@@ -1580,7 +1591,8 @@ function tradeMonths(){
       const g=map[m];
       g.total+=inf.real;g.fees+=feeOf(sl.qty,sl.price);
       if(inf.real>0)g.wins++;else if(inf.real<0)g.losses++;
-      g.rows.push({key:keyOf(it),id:sl.id,date:sl.date,symbol:(it.symbol||it.name||'').toUpperCase(),qty:sl.qty,price:sl.price,real:inf.real,pct:cost>0?inf.real/cost*100:null,fee:feeOf(sl.qty,sl.price)});
+      const lb=inf.lot?(it.buys||[]).find(b=>b.id===inf.lot):null;
+      g.rows.push({key:keyOf(it),id:sl.id,date:sl.date,buyPx:lb?lb.price:null,buyDate:lb?lb.date:'',avgPx:inf.avg,symbol:(it.symbol||it.name||'').toUpperCase(),qty:sl.qty,price:sl.price,real:inf.real,pct:cost>0?inf.real/cost*100:null,fee:feeOf(sl.qty,sl.price)});
     }
   }
   const out=Object.values(map).sort((a,b)=>a.m<b.m?1:-1);
@@ -1598,9 +1610,9 @@ function dayGroups(g){
     return`<div class="tl-d${tot<0?' l':''}"><div class="tl-h"><span>${dayLabel(d)}</span><b class="sensitive ${sgnCls(tot)}">${cPnl(tot)}</b></div>${rs.map(r=>`
       <button class="tl-t" onclick="toggleTrade('${esc(r.id)}')" aria-expanded="${tradeSel===r.id}">
         <span class="a1">${esc(r.symbol)}</span><span class="b1 sensitive ${sgnCls(r.real)}">${cPnl(r.real)}</span>
-        <span class="a2 sensitive">Sold ${fNum(r.qty)} at ${cUSD(r.price)}</span><span class="b2 sensitive ${sgnCls(r.real)}">${r.pct!=null?fPctS(r.pct):''}</span>
+        <span class="a2 sensitive">${fNum(r.qty)} · ${r.buyPx>0?'Buy':'Avg Buy'} @ ${cUSD(r.buyPx>0?r.buyPx:r.avgPx)} → Sell @ ${cUSD(r.price)}</span><span class="b2 sensitive ${sgnCls(r.real)}">${r.pct!=null?fPctS(r.pct):''}</span>
       </button>
-      ${tradeSel===r.id?`<div class="tl-act"><span class="sensitive">${r.fee>0?'Fee '+cFee(r.fee):'No fee'}</span><button onclick="delSell('${esc(r.key)}','${esc(r.id)}')">Delete Sale</button></div>`:''}`).join('')}</div>`;
+      ${tradeSel===r.id?`<div class="tl-act"><span class="sensitive">${r.buyDate?esc(r.buyDate)+' → '+esc(r.date)+' · ':''}${r.fee>0?'Fee '+cFee(r.fee):'No fee'}</span><button onclick="delSell('${esc(r.key)}','${esc(r.id)}')">Delete Sale</button></div>`:''}`).join('')}</div>`;
   }).join('')+`</div>`;
 }
 // Month summary goes at the end of the month.
@@ -1955,27 +1967,12 @@ function coinHTML(item,idx){
     :`<span class="coin-fb" style="background:${color}">${esc(sym0)}</span>`;
   const myAlerts=closed?[]:alerts.filter(a=>a.coinId===item.coinId&&a.active);
 
-  const buyRows=item.buys.map((b,bi)=>{
-    const bPnl=(!closed&&b.price>0&&p>0)?(p-b.price)/b.price*100:null;
-    const extra=[b.date,b.note].filter(Boolean).map(esc).join(' · ');
-    return`<div class="buy">
-      <span class="buy-n">${bi+1}</span>
-      <div class="buy-info">
-        <div class="buy-main"><span class="sensitive">${fNum(b.qty)} ${esc(item.symbol)}</span><span class="sensitive">${p>0?cPrice(p*b.qty):'—'}</span></div>
-        <div class="buy-sub"><span>${b.price>0?'Bought at '+cUSD(b.price):'No buy price'}${feeOf(b.qty,b.price)>0?` · fee ${cFee(feeOf(b.qty,b.price))}`:''}</span>${bPnl!==null?`<span class="${sgnCls(bPnl)} sensitive">${fPctS(bPnl)}</span>`:''}</div>
-        ${extra?`<div class="buy-sub"><span>${extra}</span></div>`:''}
-      </div>
-      <button class="ibtn" aria-label="Edit Buy" onclick="openEditBuy('${esc(key)}','${esc(b.id)}')">${ic('pencil',16)}</button>
-      <button class="ibtn del" aria-label="Delete buy" onclick="delBuy('${esc(key)}','${esc(b.id)}')">${ic('trash',16)}</button>
-    </div>`;
-  }).join('');
-
   const sells=item.sells||[];
-  const sellRows=sells.map((sl,si)=>{
+  const saleRow=sl=>{
     const inf=d.sellInfo[sl.id],real=inf?inf.real:null;
     const extra=[sl.date,sl.note].filter(Boolean).map(esc).join(' · ');
     return`<div class="buy">
-      <span class="buy-n">S${si+1}</span>
+      <span class="buy-n">S</span>
       <div class="buy-info">
         <div class="buy-main"><span class="sensitive">${fNum(sl.qty)} ${esc(item.symbol)}</span><span class="sensitive">${cPrice(sl.qty*sl.price)}</span></div>
         <div class="buy-sub"><span>Sold at ${cUSD(sl.price)}${feeOf(sl.qty,sl.price)>0?` · fee ${cFee(feeOf(sl.qty,sl.price))}`:''}</span>${real!=null?`<span class="${sgnCls(real)} sensitive">${cPnl(real)}</span>`:''}</div>
@@ -1984,7 +1981,34 @@ function coinHTML(item,idx){
       <span class="ibtn"></span>
       <button class="ibtn del" aria-label="Delete Sale" onclick="delSell('${esc(key)}','${esc(sl.id)}')">${ic('trash',16)}</button>
     </div>`;
-  }).join('');
+  };
+  const lotSale=sl=>{
+    const inf=d.sellInfo[sl.id],real=inf?inf.real:null;
+    return`<div class="lot-sold"><span class="sensitive">Sold ${fNum(sl.qty)} @ ${cUSD(sl.price)}${sl.date?' · '+dayLabel(sl.date):''}</span>${real!=null?`<b class="sensitive ${sgnCls(real)}">${cPnl(real)}</b>`:''}<button class="ibtn del" aria-label="Delete Sale" onclick="delSell('${esc(key)}','${esc(sl.id)}')">${ic('trash',16)}</button></div>`;
+  };
+  const heldBy={};d.lots.forEach(l=>heldBy[l.id]=l);
+  const lotCards=[],soldCards=[];
+  item.buys.forEach((b,bi)=>{
+    const lot=heldBy[b.id];
+    const bPnl=(!closed&&b.price>0&&p>0)?(p-b.price)/b.price*100:null;
+    const mine=sells.filter(sl=>sl.lot===b.id);
+    const btns=`<button class="ibtn" aria-label="Edit Buy" onclick="openEditBuy('${esc(key)}','${esc(b.id)}')">${ic('pencil',16)}</button><button class="ibtn del" aria-label="Delete buy" onclick="delBuy('${esc(key)}','${esc(b.id)}')">${ic('trash',16)}</button>`;
+    const held=lot?lot.q:0,pct=b.qty>0?Math.max(0,Math.min(100,held/b.qty*100)):0;
+    const card=`<div class="lotcard">
+      <div class="lot-h"><span class="t">Buy #${bi+1}${b.date?' · '+dayLabel(b.date):''}</span>${lot&&bPnl!==null?`<span class="${sgnCls(bPnl)} sensitive">${fPctS(bPnl)}</span>`:lot?'':'<span class="pos">Sold ✓</span>'}${btns}</div>
+      <div class="lot-bar"><i style="width:${pct}%"></i></div>
+      <div class="lot-s"><span class="sensitive">${fNum(held)} of ${fNum(b.qty)} ${esc((item.symbol||'').toUpperCase())} held${p>0&&held>0?' · '+cPrice(p*held):''}</span><span class="sensitive">${b.price>0?'@ '+cUSD(b.price):'No buy price'}${feeOf(b.qty,b.price)>0?` · fee ${cFee(feeOf(b.qty,b.price))}`:''}</span></div>
+      ${b.note?`<div class="lot-s" style="margin-top:4px"><span>${esc(b.note)}</span></div>`:''}
+      ${mine.map(lotSale).join('')}
+    </div>`;
+    (lot||closed?lotCards:soldCards).push(card);
+  });
+  // Sales that were not taken from one named buy (average cost)
+  const avgSells=sells.filter(sl=>!sl.lot||!item.buys.some(b=>b.id===sl.lot));
+  const soldOpen=soldShown.has(key);
+  const buyRows=lotCards.join('');
+  const sellRows=avgSells.map(saleRow).join('');
+  const soldBlock=soldCards.length?`<button class="sold-toggle" onclick="toggleSold('${esc(key)}')">${soldOpen?'Hide':'Show'} Sold Lots (${soldCards.length})</button>${soldOpen?soldCards.join(''):''}`:'';
 
   // Stop-loss and take-profit levels
   const riskRows=[];
@@ -2021,9 +2045,10 @@ function coinHTML(item,idx){
       ${!closed&&d.soldQty>0?`<div class="realized-line"><span>Realized So Far</span><b class="sensitive ${sgnCls(d.realized)}">${cPnl(d.realized)}</b></div>`:''}
       ${riskRows.length?`<div class="risk">${riskRows.join('')}</div>`:''}
       ${myAlerts.length?`<div class="alerts-row"><span class="k">Alerts</span>${myAlerts.map(a=>`<span class="chip">${a.pct>0?`Every ${a.dir==='above'?'+':'−'}${Number(a.pct)}%`:`${a.dir==='above'?'Above':'Below'} ${cUSD(a.price)}`}<button aria-label="Remove alert" onclick="delAlert('${esc(a.id)}')">${ic('x',12)}</button></span>`).join('')}</div>`:''}
-      <div class="buys-head"><span>Buy history (${count})</span></div>
+      <div class="buys-head"><span>Buys (${lotCards.length})</span></div>
       ${buyRows}
-      ${sells.length?`<div class="buys-head"><span>Sell history (${sells.length})</span></div>${sellRows}`:''}
+      ${avgSells.length?`<div class="buys-head"><span>Sell history (${avgSells.length})</span></div>${sellRows}`:''}
+      ${soldBlock}
       <div class="coin-actions">
         ${closed?'':`<div class="act-row r3">
           <button class="btn ghost sm" onclick="openModal('${esc(key)}')">${ic('plus',16)}Buy</button>
@@ -2051,6 +2076,8 @@ window.toggleCard=key=>{
     el.querySelector('.coin-body').hidden=!open;
   });
 };
+const soldShown=new Set();
+window.toggleSold=key=>{soldShown.has(key)?soldShown.delete(key):soldShown.add(key);render();};
 window.toggleAlloc=()=>{
   allocOpen=!allocOpen;
   $('allocToggleBtn').setAttribute('aria-expanded',allocOpen);
