@@ -2549,7 +2549,11 @@ $('sellCoinSel').addEventListener('change',e=>{
 });
 $('sellLotList').addEventListener('click',e=>{
   const b=e.target.closest('.lotc');if(!b)return;
-  sellLot=b.dataset.lot||'';$('sellQty').value='';fillLots();updateSell();
+  sellLot=b.dataset.lot||'';fillLots();
+  // picking one buy fills in everything that is left of it; "All buys" leaves the amount for you to type
+  const item=findByKey(sellKey),cap=sellLot&&item?sellCap(item):0;
+  $('sellQty').value=cap>EPS?String(Number(cap.toPrecision(12))):'';
+  updateSell();
 });
 $('sellDate').addEventListener('input',()=>{fillLots();updateSell();});
 window.closeSell=()=>{$('sellModal').hidden=true;sellKey=null;sellManual=false;};
