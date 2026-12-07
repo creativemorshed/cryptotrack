@@ -394,7 +394,7 @@
     .act-row{display:grid;gap:8px}
     .act-row.r3{grid-template-columns:repeat(3,minmax(0,1fr))}
     .act-row.r2{grid-template-columns:repeat(2,minmax(0,1fr))}
-    .coin-actions .btn{height:40px;padding:0 8px;min-width:0}
+    .coin-actions .btn{height:40px;padding:0 8px;min-width:0;border:1.5px solid var(--c)}
 
     /* ───────── Sheets (modals) ───────── */
     .overlay{position:fixed;inset:0;z-index:200;background:var(--scrim);display:flex;align-items:flex-end;justify-content:center;animation:fade .2s ease}
@@ -757,36 +757,6 @@
     <div class="btns">
       <button class="btn ghost" onclick="closeSell()">Cancel</button>
       <button class="btn primary" id="sellSaveBtn" onclick="saveSell()" disabled>Record Sale</button>
-    </div>
-  </div>
-</div>
-
-<!-- Stop-loss and take-profit -->
-<div class="overlay" id="riskModal" hidden onclick="if(event.target===this)closeRisk()">
-  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="riskTitle">
-    <div class="grab"></div>
-    <h2 class="sheet-title" id="riskTitle">Stop-Loss and Take-Profit</h2>
-    <div class="sel">
-      <img id="riskImg" src="" alt="" onerror="this.style.display='none'"/>
-      <div class="sel-info"><div class="sel-name" id="riskName"></div><div class="sel-price" id="riskMeta"></div></div>
-    </div>
-    <div class="field">
-      <label class="label" for="riskSL">Stop-Loss Price (USD)</label>
-      <input class="input" id="riskSL" type="number" inputmode="decimal" step="any" min="0" placeholder="0.00"/>
-      <div class="hint" id="riskSLHint"></div>
-    </div>
-    <div class="field">
-      <label class="label" for="riskTP">Take-Profit Price (USD)</label>
-      <input class="input" id="riskTP" type="number" inputmode="decimal" step="any" min="0" placeholder="0.00"/>
-      <div class="hint" id="riskTPHint"></div>
-    </div>
-    <div class="preview" id="riskPreview" hidden>
-      <div><div class="k">Risk / Reward</div><div class="pv-v" id="rv-rr">—</div></div>
-    </div>
-    <p class="note-box">You'll get an alert when the price reaches either level, as long as the app is open.</p>
-    <div class="btns">
-      <button class="btn ghost" onclick="closeRisk()">Cancel</button>
-      <button class="btn primary" id="riskSaveBtn" onclick="saveRisk()">Save Levels</button>
     </div>
   </div>
 </div>
@@ -1945,11 +1915,6 @@ function render(){
   $('groups').innerHTML=html+cashHTML();
 }
 
-function levelRow(label,price,hit,p){
-  const off=p>0?(price-p)/p*100:null;
-  return`<div class="risk-row"><span>${label}</span><b class="sensitive">${cUSD(price)}</b><small>${hit?'Triggered':off==null?'':fPctS(off)+' from price'}</small></div>`;
-}
-
 function coinHTML(item,idx){
   const pc=priceCache[item.coinId]||{};
   const p=pc.usd,priceLoaded=p!=null;
@@ -2010,11 +1975,6 @@ function coinHTML(item,idx){
   const sellRows=avgSells.map(saleRow).join('');
   const soldBlock=soldCards.length?`<button class="sold-toggle" onclick="toggleSold('${esc(key)}')">${soldOpen?'Hide':'Show'} Sold Lots (${soldCards.length})</button>${soldOpen?soldCards.join(''):''}`:'';
 
-  // Stop-loss and take-profit levels
-  const riskRows=[];
-  if(!closed&&item.sl>0)riskRows.push(levelRow('Stop-loss',item.sl,item.slHit,p));
-  if(!closed&&item.tp>0)riskRows.push(levelRow('Take-profit',item.tp,item.tpHit,p));
-
   const statsHTML=closed
     ?`<div><div class="k">Entry Value</div><div class="v sensitive">${cUSD(d.boughtValue)}</div></div>
        <div><div class="k">Exit Value</div><div class="v sensitive">${cUSD(d.soldValue)}</div></div>
@@ -2043,24 +2003,22 @@ function coinHTML(item,idx){
       <div class="stats">${statsHTML}</div>
       ${d.fees>0?`<div class="realized-line"><span>Fees Paid</span><b class="sensitive">${cFee(d.fees)}</b></div>`:''}
       ${!closed&&d.soldQty>0?`<div class="realized-line"><span>Realized So Far</span><b class="sensitive ${sgnCls(d.realized)}">${cPnl(d.realized)}</b></div>`:''}
-      ${riskRows.length?`<div class="risk">${riskRows.join('')}</div>`:''}
       ${myAlerts.length?`<div class="alerts-row"><span class="k">Alerts</span>${myAlerts.map(a=>`<span class="chip">${a.pct>0?`Every ${a.dir==='above'?'+':'−'}${Number(a.pct)}%`:`${a.dir==='above'?'Above':'Below'} ${cUSD(a.price)}`}<button aria-label="Remove alert" onclick="delAlert('${esc(a.id)}')">${ic('x',12)}</button></span>`).join('')}</div>`:''}
       <div class="buys-head"><span>Buys (${lotCards.length})</span></div>
       ${buyRows}
       ${avgSells.length?`<div class="buys-head"><span>Sell history (${avgSells.length})</span></div>${sellRows}`:''}
       ${soldBlock}
       <div class="coin-actions">
-        ${closed?'':`<div class="act-row r3">
+        ${closed
+          ?`<div class="act-row r2">
+          <button class="btn ghost sm" onclick="openModal('${esc(key)}')">${ic('plus',16)}Buy again</button>
+          <button class="btn danger sm" onclick="delCoin('${esc(key)}')">${ic('trash',16)}Remove</button>
+        </div>`
+          :`<div class="act-row r3">
           <button class="btn ghost sm" onclick="openModal('${esc(key)}')">${ic('plus',16)}Buy</button>
           <button class="btn ghost sm" onclick="openSell('${esc(key)}')">${ic('minus',16)}Sell</button>
-          <button class="btn ghost sm" onclick="openAlerts('${esc(item.coinId)}')">${ic('bell',16)}Alert</button>
-        </div>`}
-        <div class="act-row r2">
-          ${closed
-            ?`<button class="btn ghost sm" onclick="openModal('${esc(key)}')">${ic('plus',16)}Buy again</button>`
-            :`<button class="btn ghost sm" onclick="openRisk('${esc(key)}')">${ic('shield',16)}SL / TP</button>`}
           <button class="btn danger sm" onclick="delCoin('${esc(key)}')">${ic('trash',16)}Remove</button>
-        </div>
+        </div>`}
       </div>
     </div>
   </article>`;
@@ -2125,19 +2083,6 @@ function checkAlerts(){
     const msg=`${a.name} is ${a.dir==='above'?'above':'below'} ${fUSD(a.price)} (now ${fUSD(p)})`;
     showToast(msg,'warning',9000);
     notify('Price alert: '+a.symbol,msg,'ct-'+a.id);
-  }
-  // Stop-loss and take-profit levels on open positions (each fires once until you change it)
-  for(const it of openItems()){
-    const p=priceCache[it.coinId]?.usd;
-    if(!(p>0))continue;
-    const hit=(kind,level)=>{
-      const msg=`${it.name} hit your ${kind==='sl'?'stop-loss':'take-profit'} at ${fUSD(level)} (now ${fUSD(p)})`;
-      showToast(msg,kind==='sl'?'error':'success',10000);
-      notify((kind==='sl'?'Stop-loss: ':'Take-profit: ')+it.symbol,msg,'ct-'+kind+'-'+keyOf(it));
-      fired=true;
-    };
-    if(it.sl>0&&!it.slHit&&p<=it.sl){it.slHit=Date.now();hit('sl',it.sl);}
-    if(it.tp>0&&!it.tpHit&&p>=it.tp){it.tpHit=Date.now();hit('tp',it.tp);}
   }
   if(fired){saveCloud();render();renderAlertBadge();if(!$('alertModal').hidden)renderAlertList();}
 }
@@ -2300,7 +2245,7 @@ window.delCoin=cardKey=>{
 // Add buy
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 window.openModal=cardKey=>{
-  selCoin=null;
+  selCoin=null;autoNote='';
   ['amtInput','buyInput','noteInput'].forEach(id=>{$(id).value='';$(id).classList.remove('invalid');});
   $('dateInput').value=new Date().toISOString().split('T')[0];
   $('saveBtn').disabled=true;
@@ -2338,7 +2283,7 @@ $('openAddBtn').addEventListener('click',()=>openModal(null));
 $('cancelBtn').addEventListener('click',()=>closeModal());
 
 // Escape closes whichever sheet is open
-const sheetClosers={tradesModal:()=>closeTrades(),histModal:()=>closeHist(),sellModal:()=>closeSell(),riskModal:()=>closeRisk(),alertModal:()=>closeAlerts(),editBuyModal:()=>closeEditBuy(),modal:()=>closeModal(),userMenu:()=>closeUserMenu()};
+const sheetClosers={tradesModal:()=>closeTrades(),histModal:()=>closeHist(),sellModal:()=>closeSell(),alertModal:()=>closeAlerts(),editBuyModal:()=>closeEditBuy(),modal:()=>closeModal(),userMenu:()=>closeUserMenu()};
 document.addEventListener('keydown',e=>{
   if(e.key!=='Escape')return;
   for(const id of Object.keys(sheetClosers)){if(!$(id).hidden){sheetClosers[id]();break;}}
@@ -2394,7 +2339,12 @@ async function pickCoin(id,name,symbol,image){
   showSelCoin();updatePreview();
   $('amtInput').focus();
 }
+let autoNote='';
 function showSelCoin(){
+  // Suggest a note: the first buy of a coin is "First Buy", later ones "DCA #1", "DCA #2"… (editable)
+  const ex=portfolio.find(p=>p.coinId===selCoin.id),sug=ex&&ex.buys.length?'DCA #'+ex.buys.length:'First Buy';
+  const ni=$('noteInput');
+  if(!ni.value||ni.value===autoNote){ni.value=sug;autoNote=sug;}
   $('selName').textContent=`${selCoin.name} (${selCoin.symbol})`;
   $('selPrice').textContent=selCoin.price?`Current price: ${fUSD(selCoin.price)}`:'Price unavailable';
   const img=$('selImg');
@@ -2654,64 +2604,6 @@ window.delSell=(cardKey,sellId)=>{
   saveCloud();render();doRefresh();
   afterLedgerChange(fromDate);
   if(!$('tradesModal').hidden)openTrades(true);
-};
-
-// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// Stop-loss and take-profit
-// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-let riskKey=null;
-window.openRisk=key=>{
-  const item=findByKey(key);if(!item)return;
-  const d=dca(item);if(d.qty<=EPS)return;
-  riskKey=key;
-  setSheetCoin('risk',item);
-  $('riskName').textContent=item.name;
-  const p=priceCache[item.coinId]?.usd;
-  $('riskMeta').textContent=`Avg buy ${d.avg>0?fUSD(d.avg):'—'} · Price ${p>0?fUSD(p):'—'}`;
-  $('riskSL').value=item.sl||'';
-  $('riskTP').value=item.tp||'';
-  updateRisk();
-  $('riskModal').hidden=false;
-};
-window.closeRisk=()=>{$('riskModal').hidden=true;riskKey=null;};
-function updateRisk(){
-  const item=findByKey(riskKey);if(!item)return;
-  const d=dca(item),p=priceCache[item.coinId]?.usd;
-  const sl=parseFloat($('riskSL').value)||null,tp=parseFloat($('riskTP').value)||null;
-  const plAt=price=>(short?d.avg-price:price-d.avg)*d.qty;
-  const check=(kind,price)=>{
-    if(!price)return{msg:'',err:false,pl:null};
-    if(p>0){
-      const wrong=kind==='sl'?(short?price<=p:price>=p):(short?price>=p:price<=p);
-      if(wrong){
-        const need=kind==='sl'?(short?'above':'below'):(short?'below':'above');
-        return{msg:`Must be ${need} the current price (${fUSD(p)})`,err:true,pl:null};
-      }
-    }
-    const pl=plAt(price),off=p>0?(price-p)/p*100:null;
-    return{msg:`${off!=null?fPctS(off)+' from price · ':''}${fPnl(pl)} if reached`,err:false,pl};
-  };
-  const a=check('sl',sl),b=check('tp',tp);
-  [['riskSLHint',a],['riskTPHint',b]].forEach(([id,r])=>{$(id).textContent=r.msg;$(id).className='hint'+(r.err?' err':'');});
-  $('riskSL').classList.toggle('invalid',a.err);
-  $('riskTP').classList.toggle('invalid',b.err);
-  const rr=(a.pl!=null&&b.pl!=null&&a.pl<0&&b.pl>0)?`1 : ${(b.pl/-a.pl).toFixed(1)}`:'—';
-  $('rv-rr').textContent=rr;
-  $('riskPreview').hidden=rr==='—';
-  $('riskSaveBtn').disabled=a.err||b.err;
-}
-$('riskSL').addEventListener('input',updateRisk);
-$('riskTP').addEventListener('input',updateRisk);
-window.saveRisk=()=>{
-  const item=findByKey(riskKey);if(!item)return;
-  const sl=parseFloat($('riskSL').value)||null,tp=parseFloat($('riskTP').value)||null;
-  if((item.sl||null)!==sl)item.slHit=null;
-  if((item.tp||null)!==tp)item.tpHit=null;
-  item.sl=sl;item.tp=tp;
-  closeRisk();
-  showToast(sl||tp?`Levels saved for ${item.name}`:`Levels cleared for ${item.name}`,'success');
-  saveCloud();render();
-  checkAlerts();
 };
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
