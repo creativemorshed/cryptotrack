@@ -662,13 +662,12 @@
   </div>
 </div>
 
-<!-- Monthly trades -->
+<!-- Monthly trade history -->
 <div class="overlay" id="tradesModal" hidden onclick="if(event.target===this)closeTrades()">
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="tradesTitle">
     <div class="grab"></div>
     <div class="head-card trades-head">
-      <h2 class="sheet-title" id="tradesTitle">Monthly trades</h2>
-      <button class="btn primary sm" id="tradesAddBtn" onclick="openManualSell()"><span data-ic="plus" data-size="16"></span>Add a sale</button>
+      <h2 class="sheet-title" id="tradesTitle">Monthly Trade History</h2>
     </div>
     <p class="note-box" id="tradesNote"></p>
     <div id="tradesBody"></div>
@@ -1625,7 +1624,7 @@ window.openTrades=keep=>{
   if(!ms.length){
     html=`<div class="empty" style="padding:24px 8px"><h3>No sells yet</h3><p>When you sell a coin, the profit or loss from that trade is added to its month here.</p></div>`;
   }else{
-    if(!keep&&ms.length&&tradesOpen[ms[0].m]===undefined)tradesOpen[ms[0].m]=true;   // newest month starts open
+    if(!keep){for(const k in tradesOpen)delete tradesOpen[k];tradeSel='';}   // every month starts closed; tap to open
     const all=ms.reduce((a,g)=>a+g.total,0),n=ms.reduce((a,g)=>a+g.rows.length,0);
     const row=(label,val,cls,sub)=>`<div class="risk-row"><span>${label}</span><b class="sensitive ${cls||''}">${val}</b><small>${sub||''}</small></div>`;
     const best=ms.reduce((a,g)=>g.total>a.total?g:a,ms[0]),worst=ms.reduce((a,g)=>g.total<a.total?g:a,ms[0]);
@@ -1648,7 +1647,7 @@ window.openTrades=keep=>{
     }).join('');
   }
   $('tradesBody').innerHTML=html;
-  $('tradesNote').textContent='Every day you sold something, with the profit or loss of each trade. Each month ends with a summary. Fees are included. Use Add a sale to enter a sale you made earlier.';
+  $('tradesNote').textContent='Every day you sold something, with the profit or loss of each trade. Each month ends with a summary. Fees are included.';
   $('tradesModal').hidden=false;
 };
 window.closeTrades=()=>{$('tradesModal').hidden=true;};
