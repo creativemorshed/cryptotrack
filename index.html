@@ -315,7 +315,7 @@
     .bs-btn:active{transform:scale(.98)}
     .head-card .sheet-title,.head-card .sect-title{margin:0}
     .head-card .sheet-title{font-size:20px}
-    .trades-head{margin-bottom:14px}
+    .trades-head{margin-bottom:14px;justify-content:center;text-align:center;padding:14px 16px}
     .sect-title{display:flex;align-items:baseline;gap:8px;font:700 20px/1 var(--display);letter-spacing:-.02em}
     .sect-title .n{font:600 12px var(--body);color:var(--sub);background:var(--raised);border-radius:999px;padding:3px 9px;align-self:center}
     .banner{margin:0 16px 12px;background:var(--loss-bg);color:var(--loss);border-radius:var(--r-md);padding:11px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;font-weight:500}
@@ -532,7 +532,7 @@
           </div>
         </div>
         <div class="setting">
-          <span class="k">Show amounts in</span>
+          <span class="k">Show Amounts in</span>
           <div class="seg" id="curSeg">
             <button class="seg-btn" data-cur="USD">USD</button>
             <button class="seg-btn" data-cur="BDT">BDT (৳)</button>
@@ -544,7 +544,7 @@
           <span class="sw"></span>
         </button>
         <div class="setting">
-          <label class="k" for="refreshSel">Refresh prices</label>
+          <label class="k" for="refreshSel">Refresh Prices</label>
           <select class="input" id="refreshSel">
             <option value="0">Off</option>
             <option value="30">Every 30 seconds</option>
@@ -553,7 +553,7 @@
             <option value="300">Every 5 minutes</option>
           </select>
         </div>
-        <button class="btn danger" onclick="signOut()">Sign out</button>
+        <button class="btn danger" onclick="signOut()">Sign Out</button>
       </div>
     </div>
 
@@ -561,7 +561,7 @@
       <div class="brand"><img class="mark" src="icons/icon-192.png" alt="" width="32" height="32"/>CryptoTrack</div>
       <div class="tools">
         <button class="tool" id="hideBtn" aria-label="Hide values" onclick="toggleHideValues()"></button>
-        <button class="tool" id="alertBtn" aria-label="Price alerts" onclick="openAlerts()"><span data-ic="bell"></span><span class="count-dot" id="alertCount" hidden></span></button>
+        <button class="tool" id="alertBtn" aria-label="Price Alerts" onclick="openAlerts()"><span data-ic="bell"></span><span class="count-dot" id="alertCount" hidden></span></button>
         <button id="avatarWrap" aria-label="Account and settings" onclick="toggleUserMenu()"></button>
       </div>
     </header>
@@ -569,7 +569,7 @@
     <!-- Hero: balance, 7-day chart, key numbers -->
     <section class="hero" id="summaryCard" hidden>
       <div class="hero-top">
-        <span>Portfolio value</span>
+        <span>Portfolio Value</span>
         <span class="sync"><i class="sync-dot" id="syncDot"></i><span id="updateTime">Not updated yet</span></span>
       </div>
       <div class="hero-main">
@@ -580,7 +580,7 @@
         <button class="seg-btn" data-p="1w" role="tab">Week</button>
         <button class="seg-btn" data-p="1m" role="tab">Month</button>
         <button class="seg-btn" data-p="1y" role="tab">Year</button>
-        <button class="seg-btn" data-p="all" role="tab">All time</button>
+        <button class="seg-btn" data-p="all" role="tab">All Time</button>
       </div>
       <div class="cap-row">
         <div class="chart-cap" id="chartCap">Since you started investing</div>
@@ -588,7 +588,7 @@
       </div>
       <div class="hero-stats">
         <div class="hs"><div class="k">Invested</div><div class="v sensitive" id="totMargin">—</div></div>
-        <div class="hs"><div class="k">Last 24 hours</div><div class="v sensitive" id="totDay">—</div></div>
+        <div class="hs"><div class="k">Last 24 Hours</div><div class="v sensitive" id="totDay">—</div></div>
         <div class="hs"><div class="k">Realized</div><div class="v sensitive" id="totRealized">—</div></div>
       </div>
     </section>
@@ -596,13 +596,13 @@
     <!-- Best and weakest holding -->
     <div class="tiles" id="balanceCards" hidden>
       <div class="tile spot">
-        <div class="tile-k"><i></i>Best holding</div>
+        <div class="tile-k"><i></i>Best Holding</div>
         <div class="tile-v" id="bestName">—</div>
         <div class="tile-p sensitive" id="bestPct">—</div>
         <div class="tile-s sensitive" id="bestSub">—</div>
       </div>
       <div class="tile worst">
-        <div class="tile-k"><i></i>Weakest holding</div>
+        <div class="tile-k"><i></i>Worst Holding</div>
         <div class="tile-v" id="worstName">—</div>
         <div class="tile-p sensitive" id="worstPct">—</div>
         <div class="tile-s sensitive" id="worstSub">—</div>
@@ -630,7 +630,7 @@
 
     <div class="banner" id="retryBanner" hidden>
       <span>Couldn't update prices. Check your connection.</span>
-      <button class="btn sm" onclick="doRefresh(true)">Try again</button>
+      <button class="btn sm" onclick="doRefresh(true)">Try Again</button>
     </div>
 
     <div id="groups"></div>
@@ -642,14 +642,14 @@
 <div class="overlay" id="editBuyModal" hidden onclick="if(event.target===this)closeEditBuy()">
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="editTitle">
     <div class="grab"></div>
-    <h2 class="sheet-title" id="editTitle">Edit buy</h2>
+    <h2 class="sheet-title" id="editTitle">Edit Buy</h2>
     <div class="sel">
       <img id="editCoinImg" src="" alt="" onerror="this.style.display='none'"/>
       <div class="sel-info"><div class="sel-name" id="editCoinName"></div><div class="sel-price" id="editCoinType">Spot</div></div>
     </div>
     <div class="row2">
       <div class="field"><label class="label" for="editAmt">Quantity</label><input class="input" id="editAmt" type="number" inputmode="decimal" step="any" min="0" placeholder="0.00"/></div>
-      <div class="field"><label class="label" for="editPrice">Buy price (USD)</label><input class="input" id="editPrice" type="number" inputmode="decimal" step="any" min="0" placeholder="0.00"/></div>
+      <div class="field"><label class="label" for="editPrice">Buy Price (USD)</label><input class="input" id="editPrice" type="number" inputmode="decimal" step="any" min="0" placeholder="0.00"/></div>
     </div>
     <div class="row2">
       <div class="field"><label class="label" for="editDate">Date</label><input class="input" id="editDate" type="date"/></div>
@@ -657,18 +657,17 @@
     </div>
     <div class="btns">
       <button class="btn ghost" onclick="closeEditBuy()">Cancel</button>
-      <button class="btn primary" onclick="saveEditBuy()">Save changes</button>
+      <button class="btn primary" onclick="saveEditBuy()">Save Changes</button>
     </div>
   </div>
 </div>
 
-<!-- Monthly trades -->
+<!-- Monthly trade history -->
 <div class="overlay" id="tradesModal" hidden onclick="if(event.target===this)closeTrades()">
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="tradesTitle">
     <div class="grab"></div>
     <div class="head-card trades-head">
-      <h2 class="sheet-title" id="tradesTitle">Monthly trades</h2>
-      <button class="btn primary sm" id="tradesAddBtn" onclick="openManualSell()"><span data-ic="plus" data-size="16"></span>Add a sale</button>
+      <h2 class="sheet-title" id="tradesTitle">Monthly Trade History</h2>
     </div>
     <p class="note-box" id="tradesNote"></p>
     <div id="tradesBody"></div>
@@ -680,9 +679,9 @@
 <div class="overlay" id="usdtModal" hidden onclick="if(event.target===this)closeUsdt()">
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="usdtTitle">
     <div class="grab"></div>
-    <h2 class="sheet-title" id="usdtTitle">USDT balance</h2>
+    <h2 class="sheet-title" id="usdtTitle">USDT Balance</h2>
     <div id="usdtSummary"></div>
-    <div class="h-sec">Add or withdraw</div>
+    <div class="h-sec">Add or Withdraw</div>
     <div class="row2">
       <div class="field"><label class="label" for="usdtAmt">Amount (USDT)</label><input class="input" id="usdtAmt" type="number" inputmode="decimal" step="any" min="0" placeholder="0.00"/></div>
       <div class="field"><label class="label" for="usdtDate">Date</label><input class="input" id="usdtDate" type="date"/></div>
@@ -702,7 +701,7 @@
 <div class="overlay" id="histModal" hidden onclick="if(event.target===this)closeHist()">
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="histTitle">
     <div class="grab"></div>
-    <h2 class="sheet-title" id="histTitle">Portfolio history</h2>
+    <h2 class="sheet-title" id="histTitle">Portfolio History</h2>
     <p class="note-box" id="histNote"></p>
     <div id="histBody"></div>
     <button class="btn ghost" style="width:100%;margin-top:18px" onclick="closeHist()">Close</button>
@@ -723,8 +722,8 @@
       <div class="sel-info"><div class="sel-name" id="sellName"></div><div class="sel-price" id="sellMeta"></div></div>
     </div>
     <div class="field" id="sellLotField" hidden>
-      <div class="label">Sell from</div>
-      <div id="sellLotList" role="radiogroup" aria-label="Sell from"></div>
+      <div class="label">Sell From</div>
+      <div id="sellLotList" role="radiogroup" aria-label="Sell From"></div>
     </div>
     <div class="field">
       <label class="label" for="sellQty">Quantity</label>
@@ -735,19 +734,19 @@
       <div class="hint" id="sellHint"></div>
     </div>
     <div class="row2">
-      <div class="field"><label class="label" for="sellPrice" id="sellPriceLabel">Sell price (USD)</label><input class="input" id="sellPrice" type="number" inputmode="decimal" step="any" min="0" placeholder="0.00"/></div>
+      <div class="field"><label class="label" for="sellPrice" id="sellPriceLabel">Sell Price (USD)</label><input class="input" id="sellPrice" type="number" inputmode="decimal" step="any" min="0" placeholder="0.00"/></div>
       <div class="field"><label class="label" for="sellDate">Date</label><input class="input" id="sellDate" type="date"/></div>
     </div>
     <div class="field"><label class="label" for="sellNote">Note</label><input class="input" id="sellNote" type="text" placeholder="e.g. took profit" maxlength="40"/></div>
     <div class="preview" id="sellPreview" hidden>
-      <div><div class="k">Realized profit / loss</div><div class="pv-v" id="sv-real">—</div></div>
-      <div><div class="k">Exit value</div><div class="pv-v" id="sv-exit">—</div></div>
-      <div><div class="k" id="svAvgK">Avg entry</div><div class="pv-v" id="sv-avg">—</div></div>
-      <div><div class="k">Left after</div><div class="pv-v" id="sv-left">—</div></div>
+      <div><div class="k">Realized Profit / Loss</div><div class="pv-v" id="sv-real">—</div></div>
+      <div><div class="k">Exit Value</div><div class="pv-v" id="sv-exit">—</div></div>
+      <div><div class="k" id="svAvgK">Avg Entry</div><div class="pv-v" id="sv-avg">—</div></div>
+      <div><div class="k">Left After</div><div class="pv-v" id="sv-left">—</div></div>
     </div>
     <div class="btns">
       <button class="btn ghost" onclick="closeSell()">Cancel</button>
-      <button class="btn primary" id="sellSaveBtn" onclick="saveSell()" disabled>Record sale</button>
+      <button class="btn primary" id="sellSaveBtn" onclick="saveSell()" disabled>Record Sale</button>
     </div>
   </div>
 </div>
@@ -756,28 +755,28 @@
 <div class="overlay" id="riskModal" hidden onclick="if(event.target===this)closeRisk()">
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="riskTitle">
     <div class="grab"></div>
-    <h2 class="sheet-title" id="riskTitle">Stop-loss and take-profit</h2>
+    <h2 class="sheet-title" id="riskTitle">Stop-Loss and Take-Profit</h2>
     <div class="sel">
       <img id="riskImg" src="" alt="" onerror="this.style.display='none'"/>
       <div class="sel-info"><div class="sel-name" id="riskName"></div><div class="sel-price" id="riskMeta"></div></div>
     </div>
     <div class="field">
-      <label class="label" for="riskSL">Stop-loss price (USD)</label>
+      <label class="label" for="riskSL">Stop-Loss Price (USD)</label>
       <input class="input" id="riskSL" type="number" inputmode="decimal" step="any" min="0" placeholder="0.00"/>
       <div class="hint" id="riskSLHint"></div>
     </div>
     <div class="field">
-      <label class="label" for="riskTP">Take-profit price (USD)</label>
+      <label class="label" for="riskTP">Take-Profit Price (USD)</label>
       <input class="input" id="riskTP" type="number" inputmode="decimal" step="any" min="0" placeholder="0.00"/>
       <div class="hint" id="riskTPHint"></div>
     </div>
     <div class="preview" id="riskPreview" hidden>
-      <div><div class="k">Risk / reward</div><div class="pv-v" id="rv-rr">—</div></div>
+      <div><div class="k">Risk / Reward</div><div class="pv-v" id="rv-rr">—</div></div>
     </div>
     <p class="note-box">You'll get an alert when the price reaches either level, as long as the app is open.</p>
     <div class="btns">
       <button class="btn ghost" onclick="closeRisk()">Cancel</button>
-      <button class="btn primary" id="riskSaveBtn" onclick="saveRisk()">Save levels</button>
+      <button class="btn primary" id="riskSaveBtn" onclick="saveRisk()">Save Levels</button>
     </div>
   </div>
 </div>
@@ -787,7 +786,7 @@
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="alertTitle">
     <div class="grab"></div>
     <button class="head-card al-head" id="alToggle" aria-expanded="false" aria-controls="alertList">
-      <span class="sheet-title" id="alertTitle">Price alerts</span>
+      <span class="sheet-title" id="alertTitle">Price Alerts</span>
       <span class="al-n" id="alN"></span>
       <span class="al-chev" data-ic="chevron" data-size="20"></span>
     </button>
@@ -798,19 +797,19 @@
         <select class="input" id="alCoin"></select>
       </div>
       <div class="field">
-        <span class="label">Alert me when the price</span>
+        <span class="label">Alert Me When the Price</span>
         <div class="seg" id="alDir">
-          <button class="seg-btn on" data-dir="above">Goes above</button>
-          <button class="seg-btn" data-dir="below">Drops below</button>
+          <button class="seg-btn on" data-dir="above">Goes Above</button>
+          <button class="seg-btn" data-dir="below">Drops Below</button>
         </div>
       </div>
       <div class="row2">
         <div class="field">
-          <label class="label" for="alPrice">Target price (USD)</label>
+          <label class="label" for="alPrice">Target Price (USD)</label>
           <input class="input" id="alPrice" type="number" inputmode="decimal" step="any" min="0" placeholder="0.00"/>
         </div>
         <div class="field">
-          <label class="label" for="alPct">Or every (%)</label>
+          <label class="label" for="alPct">Or Every (%)</label>
           <div class="pct-in"><input class="input" id="alPct" type="number" inputmode="decimal" step="any" min="0" max="100" placeholder="10"/><span>%</span></div>
         </div>
       </div>
@@ -819,7 +818,7 @@
     <div class="notif-row" id="notifRow"></div>
     <div class="btns">
       <button class="btn ghost" onclick="closeAlerts()">Close</button>
-      <button class="btn primary" id="alAddBtn" onclick="addAlert()">Add alert</button>
+      <button class="btn primary" id="alAddBtn" onclick="addAlert()">Add Alert</button>
     </div>
     <p class="hint" style="margin-top:12px">Alerts are checked each time prices refresh, so the app needs to be open.</p>
   </div>
@@ -829,7 +828,7 @@
 <div class="overlay" id="modal" hidden onclick="if(event.target===this)closeModal()">
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <div class="grab"></div>
-    <h2 class="sheet-title" id="modalTitle">Add buy</h2>
+    <h2 class="sheet-title" id="modalTitle">Add Buy</h2>
     <div id="searchSection">
       <div class="field">
         <label class="label" for="coinSearch">Coin</label>
@@ -847,10 +846,10 @@
       <button class="ibtn" id="clearCoinBtn" aria-label="Choose another coin" onclick="clearCoin()" data-ic="x" data-size="18"></button>
     </div>
     <div class="info" id="dcaInfoBox" hidden>
-      <div class="info-title">Your current position</div>
+      <div class="info-title">Your Current Position</div>
       <div class="info-grid">
-        <div><div class="k">Avg buy</div><div class="v" id="di-avg">—</div></div>
-        <div><div class="k">Total quantity</div><div class="v" id="di-qty">—</div></div>
+        <div><div class="k">Avg Buy</div><div class="v" id="di-avg">—</div></div>
+        <div><div class="k">Total Quantity</div><div class="v" id="di-qty">—</div></div>
         <div><div class="k">Buys</div><div class="v" id="di-count">—</div></div>
       </div>
     </div>
@@ -861,7 +860,7 @@
         <div class="hint" id="amtHint"></div>
       </div>
       <div class="field">
-        <label class="label" for="buyInput">Buy price (USD)</label>
+        <label class="label" for="buyInput">Buy Price (USD)</label>
         <input class="input" id="buyInput" type="number" inputmode="decimal" step="any" min="0" placeholder="0.00"/>
       </div>
     </div>
@@ -870,15 +869,15 @@
       <div class="field"><label class="label" for="noteInput">Note</label><input class="input" id="noteInput" type="text" placeholder="e.g. DCA #2" maxlength="40"/></div>
     </div>
     <div class="preview" id="previewBox" hidden>
-      <div><div class="k">Current value</div><div class="pv-v" id="pv-val">—</div></div>
-      <div><div class="k">New avg buy</div><div class="pv-v" id="pv-avg">—</div></div>
-      <div><div class="k">Profit / loss</div><div class="pv-v" id="pv-pnl">—</div></div>
-      <div><div class="k">New total quantity</div><div class="pv-v" id="pv-qty">—</div></div>
+      <div><div class="k">Current Value</div><div class="pv-v" id="pv-val">—</div></div>
+      <div><div class="k">New Avg Buy</div><div class="pv-v" id="pv-avg">—</div></div>
+      <div><div class="k">Profit / Loss</div><div class="pv-v" id="pv-pnl">—</div></div>
+      <div><div class="k">New Total Quantity</div><div class="pv-v" id="pv-qty">—</div></div>
     </div>
     <div class="u-hint" id="usdtHint" hidden></div>
     <div class="btns">
       <button class="btn ghost" id="cancelBtn">Cancel</button>
-      <button class="btn primary" id="saveBtn" disabled>Record buy</button>
+      <button class="btn primary" id="saveBtn" disabled>Record Buy</button>
     </div>
   </div>
 </div>
@@ -931,6 +930,7 @@ let selCoin=null,searchTO=null,openCard=null,currentUser=null,unsub=null;const p
 // It counts against profit and loss but never comes out of the USDT balance (BNB pays it).
 const FEE_RATE=0.00075;
 const feeOn=()=>store.get('ct-fee-on','1')!=='0';
+const cFee=v=>cPrice(Math.round(v*1e4)/1e4);   // fees can be fractions of a cent
 const feeOf=(qty,price)=>feeOn()&&qty>0&&price>0?qty*price*FEE_RATE:0;
 let valuesHidden=false,allocOpen=false,alDir='above';
 let refreshSecs=parseInt(store.get('ct-refresh','120'),10);if(isNaN(refreshSecs))refreshSecs=120;
@@ -1600,7 +1600,7 @@ function dayGroups(g){
         <span class="a1">${esc(r.symbol)}</span><span class="b1 sensitive ${sgnCls(r.real)}">${cPnl(r.real)}</span>
         <span class="a2 sensitive">Sold ${fNum(r.qty)} at ${cUSD(r.price)}</span><span class="b2 sensitive ${sgnCls(r.real)}">${r.pct!=null?fPctS(r.pct):''}</span>
       </button>
-      ${tradeSel===r.id?`<div class="tl-act"><span class="sensitive">${r.fee>0?'Fee '+cUSD(r.fee):'No fee'}</span><button onclick="delSell('${esc(r.key)}','${esc(r.id)}')">Delete sale</button></div>`:''}`).join('')}</div>`;
+      ${tradeSel===r.id?`<div class="tl-act"><span class="sensitive">${r.fee>0?'Fee '+cFee(r.fee):'No fee'}</span><button onclick="delSell('${esc(r.key)}','${esc(r.id)}')">Delete Sale</button></div>`:''}`).join('')}</div>`;
   }).join('')+`</div>`;
 }
 // Month summary goes at the end of the month.
@@ -1610,11 +1610,11 @@ function monthSummary(g){
   const box=r=>`<div class="sm-c ${r.real>=0?'g':'l'}"><span class="k">${r===best?'Best':'Worst'} · ${esc(r.symbol)}</span><b class="sensitive ${sgnCls(r.real)}">${cPnl(r.real)}</b></div>`;
   return`<div class="tm-sum"><div class="tm-st">${monthLabel(g.m)} summary</div>
     <div class="sm-card">
-      <div class="sm-top"><div><span class="k">Net profit / loss</span><span class="sm-net sensitive ${sgnCls(g.total)}">${cPnl(g.total)}</span></div><span class="sm-n">${n} ${n===1?'trade':'trades'}</span></div>
+      <div class="sm-top"><div><span class="k">Net Profit / Loss</span><span class="sm-net sensitive ${sgnCls(g.total)}">${cPnl(g.total)}</span></div><span class="sm-n">${n} ${n===1?'trade':'trades'}</span></div>
       <div class="sm-bar" role="img" aria-label="${g.wins} won, ${g.losses} lost">${g.wins?`<i class="w" style="flex:${g.wins}"></i>`:''}${zero?`<i class="z" style="flex:${zero}"></i>`:''}${g.losses?`<i class="l" style="flex:${g.losses}"></i>`:''}</div>
       <div class="sm-leg"><span>${g.wins} won</span><span>${g.losses} lost</span></div>
       ${n>1?`<div class="sm-two">${box(best)}${box(worst)}</div>`:''}
-      ${g.fees>0?`<div class="sm-fee"><span>Fees paid</span><b class="sensitive">${cUSD(g.fees)}</b></div>`:''}
+      ${g.fees>0?`<div class="sm-fee"><span>Fees Paid</span><b class="sensitive">${cFee(g.fees)}</b></div>`:''}
     </div>
   </div>`;
 }
@@ -1625,16 +1625,16 @@ window.openTrades=keep=>{
   if(!ms.length){
     html=`<div class="empty" style="padding:24px 8px"><h3>No sells yet</h3><p>When you sell a coin, the profit or loss from that trade is added to its month here.</p></div>`;
   }else{
-    if(!keep&&ms.length&&tradesOpen[ms[0].m]===undefined)tradesOpen[ms[0].m]=true;   // newest month starts open
+    if(!keep){for(const k in tradesOpen)delete tradesOpen[k];tradeSel='';}   // every month starts closed; tap to open
     const all=ms.reduce((a,g)=>a+g.total,0),n=ms.reduce((a,g)=>a+g.rows.length,0);
     const row=(label,val,cls,sub)=>`<div class="risk-row"><span>${label}</span><b class="sensitive ${cls||''}">${val}</b><small>${sub||''}</small></div>`;
     const best=ms.reduce((a,g)=>g.total>a.total?g:a,ms[0]),worst=ms.reduce((a,g)=>g.total<a.total?g:a,ms[0]);
-    html+='<div class="risk">'+row('Total realized',cPnl(all),sgnCls(all),`${n} ${n===1?'trade':'trades'}`);
+    html+='<div class="risk">'+row('Total Realized',cPnl(all),sgnCls(all),`${n} ${n===1?'trade':'trades'}`);
     if(ms.length>1){
-      html+=row('Best month',cPnl(best.total),sgnCls(best.total),monthLabel(best.m));
-      html+=row('Worst month',cPnl(worst.total),sgnCls(worst.total),monthLabel(worst.m));
+      html+=row('Best Month',cPnl(best.total),sgnCls(best.total),monthLabel(best.m));
+      html+=row('Worst Month',cPnl(worst.total),sgnCls(worst.total),monthLabel(worst.m));
     }
-    html+='</div><div class="h-sec">By month</div>';
+    html+='</div><div class="h-sec">By Month</div>';
     html+=ms.map(g=>{
       const open=!!tradesOpen[g.m],n=g.rows.length;
       return`<div class="tm${open?' open':''}">
@@ -1648,7 +1648,7 @@ window.openTrades=keep=>{
     }).join('');
   }
   $('tradesBody').innerHTML=html;
-  $('tradesNote').textContent='Every day you sold something, with the profit or loss of each trade. Each month ends with a summary. Fees are included. Use Add a sale to enter a sale you made earlier.';
+  $('tradesNote').textContent='Every day you sold something, with the profit or loss of each trade. Each month ends with a summary. Fees are included.';
   $('tradesModal').hidden=false;
 };
 window.closeTrades=()=>{$('tradesModal').hidden=true;};
@@ -1674,7 +1674,7 @@ function cashHTML(){
   const u=usdtStats();
   if(!u.has)return`<div class="cash-sec">Cash</div><button class="coin cash empty-cash" onclick="openUsdt()"><span class="cash-ic">₮</span><span class="coin-id"><span class="coin-name">USDT</span><span class="coin-meta">Not added yet</span></span><span class="cash-add">+ Add</span><span></span></button>`;
   const neg=u.remaining<0;
-  return`<div class="cash-sec">Cash</div><button class="coin cash" onclick="openUsdt()"><span class="cash-ic">₮</span><span class="coin-id"><span class="coin-name">USDT</span><span class="coin-meta">${neg?'Short by':'Remaining'}</span></span><span class="coin-num"><span class="coin-val sensitive ${neg?'neg':''}">${u2(Math.abs(u.remaining))}</span><span class="coin-meta sensitive">${neg?'USDT':'≈ $'+u2(u.remaining)}</span></span><span class="tm-chev" style="transform:rotate(-90deg)">${ic('chevron',14)}</span></button>`;
+  return`<div class="cash-sec">Cash</div><button class="coin cash" onclick="openUsdt()"><span class="cash-ic">₮</span><span class="coin-id"><span class="coin-name">USDT</span><span class="coin-meta">${neg?'Short By':'Remaining'}</span></span><span class="coin-num"><span class="coin-val sensitive ${neg?'neg':''}">${u2(Math.abs(u.remaining))}</span><span class="coin-meta sensitive">${neg?'USDT':'≈ $'+u2(u.remaining)}</span></span><span class="tm-chev" style="transform:rotate(-90deg)">${ic('chevron',14)}</span></button>`;
 }
 window.openUsdt=()=>{
   $('usdtDate').value=todayISO();$('usdtAmt').value='';$('usdtNote').value='';$('usdtFormHint').textContent='';
@@ -1755,15 +1755,15 @@ window.openHist=()=>{
   const row=(label,val,cls,sub)=>`<div class="risk-row"><span>${label}</span><b class="sensitive ${cls||''}">${val}</b><small>${sub||''}</small></div>`;
   let html='';
   if(st.n<2){
-    html=`<div class="empty" style="padding:24px 8px"><h3>History is building</h3><p>It rebuilds the past year from your trades and daily prices, then adds a new day each time you open the app.</p></div>`;
+    html=`<div class="empty" style="padding:24px 8px"><h3>History Is Building</h3><p>It rebuilds the past year from your trades and daily prices, then adds a new day each time you open the app.</p></div>`;
   }else{
     html+='<div class="h-sec">Highlights</div><div class="risk">';
-    html+=st.best?row('Best day',cPnl(st.best.dp),sgnCls(st.best.dp),`${dayLabel(st.best.d)}${st.best.pct!=null?' · '+fPctS(st.best.pct):''}`):row('Best day','—','','Needs two days in a row');
-    html+=st.worst?row('Worst day',cPnl(st.worst.dp),sgnCls(st.worst.dp),`${dayLabel(st.worst.d)}${st.worst.pct!=null?' · '+fPctS(st.worst.pct):''}`):row('Worst day','—','','');
-    html+=st.drop?row('Biggest drop in profit','-'+cPrice(st.drop.dd).replace(/^-/,''),'neg',`${dayLabel(st.drop.from)} to ${dayLabel(st.drop.to)}`):row('Biggest drop in profit','None','','');
+    html+=st.best?row('Best Day',cPnl(st.best.dp),sgnCls(st.best.dp),`${dayLabel(st.best.d)}${st.best.pct!=null?' · '+fPctS(st.best.pct):''}`):row('Best Day','—','','Needs two days in a row');
+    html+=st.worst?row('Worst Day',cPnl(st.worst.dp),sgnCls(st.worst.dp),`${dayLabel(st.worst.d)}${st.worst.pct!=null?' · '+fPctS(st.worst.pct):''}`):row('Worst Day','—','','');
+    html+=st.drop?row('Biggest Drop in Profit','-'+cPrice(st.drop.dd).replace(/^-/,''),'neg',`${dayLabel(st.drop.from)} to ${dayLabel(st.drop.to)}`):row('Biggest Drop in Profit','None','','');
     html+='</div>';
     if(st.months.length){
-      html+='<div class="h-sec">By month</div><div class="risk">';
+      html+='<div class="h-sec">By Month</div><div class="risk">';
       html+=st.months.slice(0,12).map(x=>row(monthLabel(x.m),cPnl(x.profit),sgnCls(x.profit),x.pct!=null?fPctS(x.pct):'')).join('');
       html+='</div>';
     }
@@ -1778,7 +1778,7 @@ window.closeHist=()=>{$('histModal').hidden=true;};
 function periodCaption(r){
   const fmt=t=>t==null?'':new Date(t).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
   if(r.state==='loading')return'Loading history…';
-  if(r.state==='error')return'Couldn\'t load price history. <button class="link-btn" onclick="retryHistory()">Try again</button>';
+  if(r.state==='error')return'Couldn\'t load price history. <button class="link-btn" onclick="retryHistory()">Try Again</button>';
   if(r.clipped)return r.since!=null?`Since your first buy · ${fmt(r.since)}`:'Since you started investing';
   const name=period==='1w'?'7 days':period==='1m'?'30 days':'year';
   return`Last ${name==='year'?'year':name} · counted from your buys`;
@@ -1864,7 +1864,7 @@ function render(){
   if(!has){
     $('balanceCards').hidden=true;
     $('allocWrap').hidden=true;
-    $('groups').innerHTML=`<div class="empty"><h3>No holdings yet</h3><p>Add your first buy to start tracking your balance and profit.</p><button class="btn primary" onclick="openModal(null)">Add buy</button></div>`+cashHTML();
+    $('groups').innerHTML=`<div class="empty"><h3>No holdings yet</h3><p>Add your first buy to start tracking your balance and profit.</p><button class="btn primary" onclick="openModal(null)">Add Buy</button></div>`+cashHTML();
     return;
   }
 
@@ -1929,7 +1929,7 @@ function render(){
   renderColHead(shown.length);
   let html='';
   if(shown.length)html+=`<div class="holdings">${shown.map(it=>coinHTML(it,portfolio.indexOf(it))).join('')}</div>`;
-  if(!html)html=`<div class="empty"><h3>No open positions</h3><p>Everything is sold. Your profit and loss is saved in Trades.</p><button class="btn primary" onclick="openModal(null)">Add buy</button></div>`;
+  if(!html)html=`<div class="empty"><h3>No open positions</h3><p>Everything is sold. Your profit and loss is saved in Trades.</p><button class="btn primary" onclick="openModal(null)">Add Buy</button></div>`;
   $('groups').innerHTML=html+cashHTML();
 }
 
@@ -1962,10 +1962,10 @@ function coinHTML(item,idx){
       <span class="buy-n">${bi+1}</span>
       <div class="buy-info">
         <div class="buy-main"><span class="sensitive">${fNum(b.qty)} ${esc(item.symbol)}</span><span class="sensitive">${p>0?cPrice(p*b.qty):'—'}</span></div>
-        <div class="buy-sub"><span>${b.price>0?'Bought at '+cUSD(b.price):'No buy price'}${feeOf(b.qty,b.price)>0?` · fee ${cUSD(feeOf(b.qty,b.price))}`:''}</span>${bPnl!==null?`<span class="${sgnCls(bPnl)} sensitive">${fPctS(bPnl)}</span>`:''}</div>
+        <div class="buy-sub"><span>${b.price>0?'Bought at '+cUSD(b.price):'No buy price'}${feeOf(b.qty,b.price)>0?` · fee ${cFee(feeOf(b.qty,b.price))}`:''}</span>${bPnl!==null?`<span class="${sgnCls(bPnl)} sensitive">${fPctS(bPnl)}</span>`:''}</div>
         ${extra?`<div class="buy-sub"><span>${extra}</span></div>`:''}
       </div>
-      <button class="ibtn" aria-label="Edit buy" onclick="openEditBuy('${esc(key)}','${esc(b.id)}')">${ic('pencil',16)}</button>
+      <button class="ibtn" aria-label="Edit Buy" onclick="openEditBuy('${esc(key)}','${esc(b.id)}')">${ic('pencil',16)}</button>
       <button class="ibtn del" aria-label="Delete buy" onclick="delBuy('${esc(key)}','${esc(b.id)}')">${ic('trash',16)}</button>
     </div>`;
   }).join('');
@@ -1978,11 +1978,11 @@ function coinHTML(item,idx){
       <span class="buy-n">S${si+1}</span>
       <div class="buy-info">
         <div class="buy-main"><span class="sensitive">${fNum(sl.qty)} ${esc(item.symbol)}</span><span class="sensitive">${cPrice(sl.qty*sl.price)}</span></div>
-        <div class="buy-sub"><span>Sold at ${cUSD(sl.price)}${feeOf(sl.qty,sl.price)>0?` · fee ${cUSD(feeOf(sl.qty,sl.price))}`:''}</span>${real!=null?`<span class="${sgnCls(real)} sensitive">${cPnl(real)}</span>`:''}</div>
+        <div class="buy-sub"><span>Sold at ${cUSD(sl.price)}${feeOf(sl.qty,sl.price)>0?` · fee ${cFee(feeOf(sl.qty,sl.price))}`:''}</span>${real!=null?`<span class="${sgnCls(real)} sensitive">${cPnl(real)}</span>`:''}</div>
         ${extra?`<div class="buy-sub"><span>${extra}</span></div>`:''}
       </div>
       <span class="ibtn"></span>
-      <button class="ibtn del" aria-label="Delete sale" onclick="delSell('${esc(key)}','${esc(sl.id)}')">${ic('trash',16)}</button>
+      <button class="ibtn del" aria-label="Delete Sale" onclick="delSell('${esc(key)}','${esc(sl.id)}')">${ic('trash',16)}</button>
     </div>`;
   }).join('');
 
@@ -1992,12 +1992,12 @@ function coinHTML(item,idx){
   if(!closed&&item.tp>0)riskRows.push(levelRow('Take-profit',item.tp,item.tpHit,p));
 
   const statsHTML=closed
-    ?`<div><div class="k">Entry value</div><div class="v sensitive">${cUSD(d.boughtValue)}</div></div>
-       <div><div class="k">Exit value</div><div class="v sensitive">${cUSD(d.soldValue)}</div></div>
+    ?`<div><div class="k">Entry Value</div><div class="v sensitive">${cUSD(d.boughtValue)}</div></div>
+       <div><div class="k">Exit Value</div><div class="v sensitive">${cUSD(d.soldValue)}</div></div>
        <div><div class="k">Realized</div><div class="v sensitive ${sgnCls(d.realized)}">${cPnl(d.realized)}</div></div>`
-    :`<div><div class="k">Avg buy</div><div class="v sensitive">${avg>0?cUSD(avg):'—'}</div></div>
+    :`<div><div class="k">Avg Buy</div><div class="v sensitive">${avg>0?cUSD(avg):'—'}</div></div>
        <div><div class="k">Invested</div><div class="v sensitive">${margin>0?cUSD(margin):'—'}</div></div>
-       <div><div class="k">Profit / loss</div><div class="v sensitive ${pnl!=null?sgnCls(pnl):''}">${pnl!=null?cPnl(pnl):'—'}</div></div>`;
+       <div><div class="k">Profit / Loss</div><div class="v sensitive ${pnl!=null?sgnCls(pnl):''}">${pnl!=null?cPnl(pnl):'—'}</div></div>`;
 
   return`<article class="coin${expanded?' open':''}" style="--c:${color}" data-key="${esc(key)}">
     <button class="coin-head" aria-expanded="${expanded}" onclick="toggleCard('${esc(key)}')">
@@ -2017,8 +2017,8 @@ function coinHTML(item,idx){
     <div class="coin-body"${expanded?'':' hidden'}>
       ${closed?'':`<div class="price-line"><span>Price <b>${priceLoaded?cUSD(p):'—'}</b></span>${ch24!=null?`<span class="${sgnCls(ch24)}">${fPctS(ch24)} in 24h</span>`:''}</div>`}
       <div class="stats">${statsHTML}</div>
-      ${d.fees>0?`<div class="realized-line"><span>Fees paid</span><b class="sensitive">${cUSD(d.fees)}</b></div>`:''}
-      ${!closed&&d.soldQty>0?`<div class="realized-line"><span>Realized so far</span><b class="sensitive ${sgnCls(d.realized)}">${cPnl(d.realized)}</b></div>`:''}
+      ${d.fees>0?`<div class="realized-line"><span>Fees Paid</span><b class="sensitive">${cFee(d.fees)}</b></div>`:''}
+      ${!closed&&d.soldQty>0?`<div class="realized-line"><span>Realized So Far</span><b class="sensitive ${sgnCls(d.realized)}">${cPnl(d.realized)}</b></div>`:''}
       ${riskRows.length?`<div class="risk">${riskRows.join('')}</div>`:''}
       ${myAlerts.length?`<div class="alerts-row"><span class="k">Alerts</span>${myAlerts.map(a=>`<span class="chip">${a.pct>0?`Every ${a.dir==='above'?'+':'−'}${Number(a.pct)}%`:`${a.dir==='above'?'Above':'Below'} ${cUSD(a.price)}`}<button aria-label="Remove alert" onclick="delAlert('${esc(a.id)}')">${ic('x',12)}</button></span>`).join('')}</div>`:''}
       <div class="buys-head"><span>Buy history (${count})</span></div>
@@ -2142,7 +2142,7 @@ function renderNotifRow(){
   const p=Notification.permission;
   row.innerHTML=p==='granted'?'<span>Notifications are on.</span>'
     :p==='denied'?'<span>Notifications are blocked in your browser settings. Alerts will still show inside the app.</span>'
-    :'<span>Get a notification when an alert triggers.</span><button class="btn ghost sm" id="notifBtn">Turn on</button>';
+    :'<span>Get a notification when an alert triggers.</span><button class="btn ghost sm" id="notifBtn">Turn On</button>';
 }
 $('notifRow').addEventListener('click',e=>{
   if(e.target.closest('#notifBtn'))Notification.requestPermission().then(renderNotifRow);
@@ -2290,7 +2290,7 @@ window.openModal=cardKey=>{
     $('clearCoinBtn').hidden=true;
     showSelCoin();showDCAInfo(item);
   }else{
-    $('modalTitle').textContent='Add buy';
+    $('modalTitle').textContent='Add Buy';
     $('searchSection').hidden=false;
     $('clearCoinBtn').hidden=false;
     $('selCoinBox').hidden=true;
@@ -2474,7 +2474,7 @@ function sellCap(item){
   if(id){const l=(d.lots||[]).find(x=>x.id===id);return l?l.q:0;}
   return d.qty;
 }
-// "Sell from": all buys at the average cost, or one buy (only when you still hold more than one)
+// "Sell From": all buys at the average cost, or one buy (only when you still hold more than one)
 function fillLots(){
   const item=findByKey(sellKey);if(!item)return;
   const d=sellRef(item),keep=sellLotId();
@@ -2507,8 +2507,8 @@ window.openSell=key=>{
   const d=dca(item);if(d.qty<=EPS)return;
   sellKey=key;sellManual=false;
   $('sellTitle').textContent=`Sell ${item.name}`;
-  $('sellPriceLabel').textContent='Sell price (USD)';
-  $('sellSaveBtn').textContent='Record sale';
+  $('sellPriceLabel').textContent='Sell Price (USD)';
+  $('sellSaveBtn').textContent='Record Sale';
   $('sellCoinField').hidden=true;$('sellQuick').style.display='';
   fillSellCoin(item);
   resetSellForm(priceCache[item.coinId]?.usd);
@@ -2526,9 +2526,9 @@ window.openManualSell=(prefill)=>{
   sellManual=true;
   $('sellCoinSel').innerHTML=coins.map(it=>`<option value="${esc(keyOf(it))}">${esc(it.name)} (${esc((it.symbol||'').toUpperCase())})</option>`).join('');
   sellKey=$('sellCoinSel').value;
-  $('sellTitle').textContent='Add a sale';
+  $('sellTitle').textContent='Add a Sale';
   $('sellPriceLabel').textContent='Sold at (USD)';
-  $('sellSaveBtn').textContent='Add sale';
+  $('sellSaveBtn').textContent='Add Sale';
   $('sellCoinField').hidden=false;$('sellQuick').style.display='none';
   fillSellCoin(findByKey(sellKey));
   resetSellForm(0);
@@ -2550,7 +2550,11 @@ $('sellCoinSel').addEventListener('change',e=>{
 });
 $('sellLotList').addEventListener('click',e=>{
   const b=e.target.closest('.lotc');if(!b)return;
-  sellLot=b.dataset.lot||'';$('sellQty').value='';fillLots();updateSell();
+  sellLot=b.dataset.lot||'';fillLots();
+  // picking one buy fills in everything that is left of it; "All buys" leaves the amount for you to type
+  const item=findByKey(sellKey),cap=sellLot&&item?sellCap(item):0;
+  $('sellQty').value=cap>EPS?String(Number(cap.toPrecision(12))):'';
+  updateSell();
 });
 $('sellDate').addEventListener('input',()=>{fillLots();updateSell();});
 window.closeSell=()=>{$('sellModal').hidden=true;sellKey=null;sellManual=false;};
@@ -2570,7 +2574,7 @@ function updateSell(){
     $('sv-real').textContent=`${fPnl(real)}${pct!=null?` (${fPctS(pct)})`:''}`;
     $('sv-real').className='pv-v '+sgnCls(real);
     $('sv-exit').textContent=fUSD(q*pr-fee);
-    $('svAvgK').textContent=sellLotId()?'Buy price':'Avg entry';
+    $('svAvgK').textContent=sellLotId()?'Buy Price':'Avg Entry';
     $('sv-avg').textContent=sim.avg>0?fUSD(sim.avg):'—';
     $('sv-left').textContent=fNumFull(Math.max(0,d.qty-q))+' '+item.symbol;
     $('sellPreview').hidden=false;
