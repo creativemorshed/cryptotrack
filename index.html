@@ -527,6 +527,8 @@
     .stats .v.pos,.realized-line b.pos,.risk-row b.pos{color:var(--gain)}
     .stats .v.neg,.realized-line b.neg,.risk-row b.neg{color:var(--loss)}
     .realized-line{display:flex;justify-content:space-between;align-items:center;padding:12px 2px 0;font-size:13px;color:var(--sub)}
+    .realized-line.fee-line{border-top:1px solid var(--c);border-bottom:1px solid var(--c);padding:12px 6px;margin-top:12px}
+    .fee-line+.realized-line{padding-top:12px}
     .risk{margin-top:12px;border-radius:var(--r-md);box-shadow:inset 0 0 0 1px var(--line-soft);padding:2px 14px}
     .risk-row{display:flex;align-items:center;gap:8px;padding:10px 0;font-size:13px}
     .risk-row+.risk-row{border-top:1px solid var(--line-soft)}
@@ -2110,6 +2112,8 @@ function render(){
   $('groups').innerHTML=html+cashHTML()+targetHTML();
 }
 
+// A quantity without needless zeros after the point: 720.00 -> 720, 1.20K -> 1.2K
+const qtyTrim=v=>fNum(v).replace(/(\.\d*?)0+(?=[A-Za-z]|$)/,'$1').replace(/\.(?=[A-Za-z]|$)/,'');
 function coinHTML(item,idx){
   const pc=priceCache[item.coinId]||{};
   const p=pc.usd,priceLoaded=p!=null;
@@ -2157,8 +2161,8 @@ function coinHTML(item,idx){
     const card=`<div class="lotcard">
       <div class="lot-h"><span class="t">Buy #${bi+1}${b.date?' · '+dayLabel(b.date):''}</span>${lot&&bPnl!==null?`<span class="${sgnCls(bPnl)} sensitive">${fPctS(bPnl)}</span>`:lot?'':'<span class="pos">Sold ✓</span>'}${btns}</div>
       <div class="lot-bar"><i style="width:${pct}%"></i></div>
-      <div class="lot-s"><span class="sensitive">${fNum(held)} of ${fNum(b.qty)} ${esc((item.symbol||'').toUpperCase())} held${p>0&&held>0?' · '+cPrice(p*held):''}</span><span class="sensitive">${b.price>0?'@ '+cUSD(b.price):'No buy price'}${feeOf(b.qty,b.price)>0?` · fee ${cFee(feeOf(b.qty,b.price))}`:''}</span></div>
-      ${b.note?`<div class="lot-s" style="margin-top:4px"><span>${esc(b.note)}</span></div>`:''}
+      <div class="lot-s"><span class="sensitive">${qtyTrim(held)}${held<b.qty-EPS?' of '+qtyTrim(b.qty):''} ${esc((item.symbol||'').toUpperCase())}</span><span class="sensitive">${b.price>0?'@ '+cUSD(b.price):'No buy price'}</span></div>
+      <div class="lot-s" style="margin-top:4px"><span>${b.note?esc(b.note):''}</span>${p>0&&held>0?`<span class="sensitive">Total ${cPrice(p*held)}</span>`:''}</div>
       ${mine.map(lotSale).join('')}
     </div>`;
     (lot||closed?lotCards:soldCards).push(card);
@@ -2196,7 +2200,7 @@ function coinHTML(item,idx){
     <div class="coin-body"${expanded?'':' hidden'}>
       ${closed?'':`<div class="price-line"><span>Price <b>${priceLoaded?cUSD(p):'—'}</b></span>${ch24!=null?`<span class="${sgnCls(ch24)}">${fPctS(ch24)} in 24h</span>`:''}</div>`}
       <div class="stats">${statsHTML}</div>
-      ${d.fees>0?`<div class="realized-line"><span>Fees Paid</span><b class="sensitive">${cFee(d.fees)}</b></div>`:''}
+      ${d.fees>0?`<div class="realized-line fee-line"><span>Fees Paid</span><b class="sensitive">${cFee(d.fees)}</b></div>`:''}
       ${!closed&&d.soldQty>0?`<div class="realized-line"><span>Realized So Far</span><b class="sensitive ${sgnCls(d.realized)}">${cPnl(d.realized)}</b></div>`:''}
       ${myAlerts.length?`<div class="alerts-row"><span class="k">Alerts</span>${myAlerts.map(a=>`<span class="chip">${a.pct>0?`Every ${a.dir==='above'?'+':'−'}${Number(a.pct)}%`:`${a.dir==='above'?'Above':'Below'} ${cUSD(a.price)}`}<button aria-label="Remove alert" onclick="delAlert('${esc(a.id)}')">${ic('x',12)}</button></span>`).join('')}</div>`:''}
       <div class="buys-head"><span>Buys (${lotCards.length})</span></div>
