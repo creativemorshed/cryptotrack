@@ -38,6 +38,7 @@
       --gain:#08794E;--gain-bg:rgba(8,121,78,.10);
       --loss:#D0324A;--loss-bg:rgba(208,50,74,.10);
       --spot:#2F6FDB;--spot-bg:rgba(47,111,219,.10);
+      --pur:#6D4AE0;--pur-bg:rgba(109,74,224,.08);
       --sec-long:#0D9488;--sec-short:#7C3AED;--sec-closed:#64748B;
       --shadow:0 1px 2px rgba(14,26,38,.05),0 10px 28px -14px rgba(14,26,38,.22);
       --shadow-sm:0 1px 2px rgba(14,26,38,.12);
@@ -51,6 +52,7 @@
       --gain:#3DDC97;--gain-bg:rgba(61,220,151,.12);
       --loss:#FF6B7F;--loss-bg:rgba(255,107,127,.13);
       --spot:#6AA6FF;--spot-bg:rgba(106,166,255,.13);
+      --pur:#A68BFF;--pur-bg:rgba(166,139,255,.13);
       --sec-long:#2DD4BF;--sec-short:#A78BFA;--sec-closed:#94A3B8;
       --shadow:0 0 0 1px rgba(255,255,255,.02) inset,0 12px 32px -16px rgba(0,0,0,.75);
       --shadow-sm:0 1px 2px rgba(0,0,0,.5);
@@ -296,6 +298,40 @@
     .tile-p{flex-shrink:0;font:700 15px/1.2 var(--display);letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap}
     .tile-p.pos{color:var(--gain)}.tile-p.neg{color:var(--loss)}
 
+    /* ───────── Daily target ───────── */
+    .dt-card{display:block;width:calc(100% - 32px);margin:0 16px 12px;padding:13px 14px;text-align:left;background:var(--pur-bg);border:1.5px solid var(--pur);border-radius:var(--r-lg)}
+    .dt-card.empty{border-style:dashed;background:transparent}
+    .dt-top{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:14px}
+    .dt-top span{font-size:12px;color:var(--pur)}
+    .dt-row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:10px 0 8px}
+    .dt-row b{font:700 22px/1.1 var(--display);letter-spacing:-.02em}
+    .dt-row small{font-size:12px;color:var(--sub);font-weight:600}
+    .dt-bar{height:8px;border-radius:5px;background:var(--surface);overflow:hidden}
+    .dt-bar i{display:block;height:100%;border-radius:5px;background:var(--gain)}
+    .dt-bar i.miss{background:var(--accent)}
+    .dt-ft{display:flex;justify-content:space-between;font-size:12px;color:var(--sub);margin-top:9px;font-weight:600}
+    .dt-set{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}
+    .dt-set div{background:var(--raised);border-radius:12px;padding:8px 10px;font-size:11px;color:var(--muted)}
+    .dt-set b{display:block;font-size:14px;color:var(--text);margin-top:2px}
+    .dt-edit{display:block;margin:0 auto 12px;font-size:12px}
+    .dt-today{background:var(--pur-bg);border:1.5px solid var(--pur);border-radius:16px;padding:12px 14px;margin-bottom:10px}
+    .dt-today .a{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--sub);font-weight:600}
+    .dt-tag{font-size:11px;font-weight:800;padding:2px 8px;border-radius:8px;background:var(--gain-bg);color:var(--gain)}
+    .dt-tag.no{background:var(--raised);color:var(--muted)}
+    .dt-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+    .dt-sum div{border-radius:12px;box-shadow:0 0 0 1px var(--line);padding:9px 10px;font-size:11px;color:var(--muted)}
+    .dt-sum b{display:block;font-size:15px;color:var(--text);margin-top:2px}
+    .dt-sum b.pos{color:var(--gain)}.dt-sum b.neg{color:var(--loss)}
+    .dt-tbl{border-radius:14px;box-shadow:0 0 0 1px var(--line);overflow:hidden}
+    .dt-r{display:grid;grid-template-columns:minmax(104px,1.6fr) 1fr 1fr 1fr 26px;gap:4px;width:100%;padding:10px 12px;font-size:12.5px;align-items:center;border-top:1px solid var(--line);text-align:left}
+    .dt-r.h{background:var(--raised);font-size:10.5px;color:var(--muted);text-transform:uppercase;font-weight:700;border:0}
+    .dt-r>span:first-child{white-space:nowrap}.dt-r .r{text-align:right}.dt-r .r.pos{color:var(--gain)}.dt-r .r.neg{color:var(--loss)}
+    .dt-ok{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;color:#fff;justify-self:end;background:var(--muted)}
+    .dt-ok.y{background:var(--gain)}.dt-ok.n{background:var(--loss)}
+    .dt-man{font-size:9px;font-weight:800;background:var(--accent);color:var(--accent-ink);border-radius:5px;padding:1px 5px;margin-left:4px}
+    .dt-form{background:var(--raised);border-radius:14px;padding:12px;margin-bottom:10px}
+    .dt-form .btns{margin-top:10px}
+
     /* ───────── Allocation ───────── */
     .alloc{margin:20px 20px 0}
     .alloc-head{display:flex;align-items:center;justify-content:space-between;width:100%;font-size:13px;font-weight:600;color:var(--sub);padding:0 0 10px}
@@ -312,7 +348,9 @@
     .sect-head{margin:24px 16px 12px}
     .bs-card{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px}
     .bs-btn{display:flex;align-items:center;justify-content:center;text-align:center;border:0;border-radius:12px;padding:14px 0;font:800 15px/1 var(--display);letter-spacing:.08em;cursor:pointer;color:#fff}
-    .bs-btn.b-buy{background:var(--gain)}.bs-btn.b-sell{background:var(--loss)}
+    .bs-btn{background:transparent;border:1.5px solid}
+    .bs-btn.b-buy{color:var(--gain);border-color:var(--gain);border-left-width:6px}
+    .bs-btn.b-sell{color:var(--loss);border-color:var(--loss);border-right-width:6px}
     .bs-btn:active{transform:scale(.98)}
     .head-card .sheet-title,.head-card .sect-title{margin:0}
     .head-card .sheet-title{font-size:20px}
@@ -684,6 +722,18 @@
   </div>
 </div>
 
+<!-- Daily target -->
+<div class="overlay" id="targetModal" hidden onclick="if(event.target===this)closeTarget()">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="targetTitle">
+    <div class="grab"></div>
+    <div class="head-card trades-head">
+      <h2 class="sheet-title" id="targetTitle">Daily Target</h2>
+    </div>
+    <div id="targetBody"></div>
+    <button class="btn ghost" style="width:100%;margin-top:18px" onclick="closeTarget()">Close</button>
+  </div>
+</div>
+
 <!-- USDT balance -->
 <div class="overlay" id="usdtModal" hidden onclick="if(event.target===this)closeUsdt()">
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="usdtTitle">
@@ -894,6 +944,7 @@ let portfolio=[],alerts=[],priceCache={};
 // untouched in the cloud so nothing is lost: they are put back whenever the portfolio is saved.
 let parkedFutures=[];
 let usdt=[];   // USDT balance ledger: {id,type:'in'|'out',amt,date,note}
+let target=null,dtMode='';
 let history=[],histSyncBusy=false,lastHistSave=0,lastHistJson='[]';
 const isLeveraged=it=>it.posType==='short'||(it.buys||[]).some(b=>(b.leverage||1)>1.05);
 function splitPortfolio(list){
@@ -1136,7 +1187,10 @@ function listenCloud(userId){
     usdt=(Array.isArray(d.usdt)?d.usdt:[]).filter(x=>x&&(x.type==='in'||x.type==='out')&&x.amt>0&&typeof x.date==='string');
     history=(Array.isArray(d.history)?d.history:[]).filter(h=>h&&typeof h.d==='string'&&isFinite(h.v)&&isFinite(h.p)&&isFinite(h.i)).sort((a,b)=>a.d<b.d?-1:1);
     lastHistJson=JSON.stringify(history);
+    const tg=d.target;
+    target=tg&&tg.start>0&&tg.rate>0&&/^\d{4}-\d{2}-\d{2}$/.test(tg.since||'')?{start:+tg.start,rate:+tg.rate,since:tg.since,manual:(tg.manual&&typeof tg.manual==='object')?tg.manual:{}}:null;
     render();renderAlertBadge();
+    if(!$('targetModal').hidden)renderTarget();
     if(!$('usdtModal').hidden)renderUsdt();
     const key=openIds().sort().join(',');
     if(portfolio.length&&(firstSnap||key!==lastIdsKey))doRefresh();
@@ -1165,7 +1219,7 @@ onAuthStateChanged(auth,user=>{
   }else{
     currentUser=null;
     if(unsub){unsub();unsub=null;}
-    portfolio=[];parkedFutures=[];alerts=[];usdt=[];history=[];lastHistJson='[]';
+    portfolio=[];parkedFutures=[];alerts=[];usdt=[];history=[];target=null;lastHistJson='[]';
     $('mainApp').hidden=true;
     $('loginScreen').hidden=false;
   }
@@ -1635,6 +1689,111 @@ window.openTrades=keep=>{
 window.closeTrades=()=>{$('tradesModal').hidden=true;};
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// Daily target
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// You set a start amount and a daily profit goal in %. Each day's goal is that % of the balance at
+// the start of the day. The actual profit of a day is the change in total profit between two daily
+// snapshots (Portfolio History), or a number you type for that day.
+function autoProfit(d){
+  const cur=history.find(h=>h.d===d);
+  if(!cur)return null;
+  const prev=history.find(h=>h.d===isoDay(Date.parse(d+'T00:00:00Z')-DAY));
+  if(prev)return cur.p-prev.p;
+  return history[0]&&history[0].d===d?cur.p:null;
+}
+function targetCalc(){
+  if(!target)return null;
+  const today=isoDay(Date.now()),rows=[];
+  let bal=target.start;
+  for(let t=Date.parse(target.since+'T00:00:00Z');isoDay(t)<=today;t+=DAY){
+    const d=isoDay(t),goal=bal*target.rate/100,man=target.manual[d];
+    const a=man!=null&&isFinite(man)?+man:autoProfit(d);
+    if(a!=null)bal+=a;
+    rows.push({d,goal,a,bal,hit:a!=null&&a>=goal,man:man!=null&&isFinite(man)});
+  }
+  const counted=rows.filter(r=>r.a!=null);
+  let k=rows.length-1;
+  if(k>=0&&rows[k].d===today&&!rows[k].hit)k--;
+  let streak=0;
+  for(;k>=0&&rows[k].hit;k--)streak++;
+  return{rows,streak,days:counted.length,hits:counted.filter(r=>r.hit).length,
+    actual:counted.reduce((a,r)=>a+r.a,0),goal:counted.reduce((a,r)=>a+r.goal,0),bal,today:rows[rows.length-1]};
+}
+const dtG=v=>useTaka()?cUSD(v):"$"+u2(Math.round(v*100)/100);
+function targetHTML(){
+  if(!portfolio.length)return'';
+  const head='<div class="cash-sec">Daily Target</div>';
+  const c=targetCalc();
+  if(!c)return head+`<button class="dt-card empty" onclick="openTarget()"><div class="dt-top"><b>Set Your Daily Target</b><span>Start ›</span></div><div class="dt-ft" style="margin-top:8px"><span>Track your daily profit goal against what you really earn.</span></div></button>`;
+  const t=c.today;
+  if(!t)return head+`<button class="dt-card" onclick="openTarget()"><div class="dt-top"><b>Starts ${dayLabel(target.since)}</b><span>Report ›</span></div><div class="dt-ft" style="margin-top:8px"><span>Goal ${target.rate}% a day on ${cUSD(target.start)}</span></div></button>`;
+  const pct=t.a!=null&&t.goal>0?Math.max(0,Math.min(100,t.a/t.goal*100)):0;
+  return head+`<button class="dt-card" onclick="openTarget()">
+    <div class="dt-top"><b>Today · ${dayLabel(t.d)}</b><span>Report ›</span></div>
+    <div class="dt-row"><b class="sensitive ${t.a!=null?sgnCls(t.a):''}">${t.a!=null?cPnl(t.a):'—'}</b><small class="sensitive">Goal ${dtG(t.goal)} · ${target.rate}%</small></div>
+    <div class="dt-bar"><i class="${t.hit?'':'miss'}" style="width:${pct}%"></i></div>
+    <div class="dt-ft"><span>Streak ${c.streak} ${c.streak===1?'day':'days'}</span><span>Hit ${c.hits} of ${c.days} days</span></div>
+  </button>`;
+}
+function renderTarget(){
+  const body=$('targetBody');
+  const c=targetCalc();
+  if(!target||dtMode==='edit'){
+    const t=target||{start:'',rate:0.5,since:todayISO()};
+    body.innerHTML=`<div class="dt-form">
+      <div class="field"><label class="label" for="dtStart">Start Amount (USD)</label><input class="input" id="dtStart" type="number" inputmode="decimal" step="any" min="0" placeholder="100" value="${t.start}"/></div>
+      <div class="field"><label class="label" for="dtRate">Daily Target (%)</label><input class="input" id="dtRate" type="number" inputmode="decimal" step="any" min="0" placeholder="0.5" value="${t.rate}"/></div>
+      <div class="field"><label class="label" for="dtSince">Start Date</label><input class="input" id="dtSince" type="date" value="${t.since}"/></div>
+      <div class="btns">${target?'<button class="btn ghost" onclick="dtCancel()">Cancel</button>':''}<button class="btn primary" onclick="dtSave()">Save</button></div>
+    </div>`;
+    return;
+  }
+  const td=c.today;
+  const set=`<div class="dt-set"><div>Start<b class="sensitive">${cUSD(target.start)}</b></div><div>Target<b>${target.rate}% / day</b></div><div>Since<b>${dayLabel(target.since)}</b></div></div><button class="link-btn dt-edit" onclick="dtEdit()">Edit Settings</button>`;
+  const today=td?`<div class="dt-today"><div class="a"><span>Today · ${dayLabel(td.d)}</span><span class="dt-tag ${td.a==null?'no':td.hit?'':'no'}">${td.a==null?'NO DATA':td.hit?'HIT ✓':'IN PROGRESS'}</span></div>
+    <div class="dt-row"><b class="sensitive ${td.a!=null?sgnCls(td.a):''}">${td.a!=null?cPnl(td.a):'—'}</b><small class="sensitive">Goal ${dtG(td.goal)}</small></div>
+    <div class="dt-bar"><i class="${td.hit?'':'miss'}" style="width:${td.a!=null&&td.goal>0?Math.max(0,Math.min(100,td.a/td.goal*100)):0}%"></i></div></div>`:'<p class="note-box">Your target starts on '+dayLabel(target.since)+'.</p>';
+  const sum=`<div class="dt-sum"><div>Hit Days<b>${c.hits} / ${c.days}</b></div><div>Actual<b class="sensitive ${sgnCls(c.actual)}">${cPnl(c.actual)}</b></div><div>Goal<b class="sensitive">${dtG(c.goal)}</b></div></div>`;
+  let form='';
+  if(dtMode&&dtMode!=='edit'){
+    const r=c.rows.find(x=>x.d===dtMode);
+    form=`<div class="dt-form"><div class="field"><label class="label" for="dtDay">Actual Profit for ${dayLabel(dtMode)} (USD)</label><input class="input" id="dtDay" type="number" inputmode="decimal" step="any" placeholder="e.g. 0.52" value="${r&&r.man?r.a:''}"/></div>
+      <div class="btns"><button class="btn ghost" onclick="dtCancel()">Cancel</button>${r&&r.man?'<button class="btn ghost" onclick="dtDayAuto()">Use Auto</button>':''}<button class="btn primary" onclick="dtDaySave()">Save</button></div></div>`;
+  }
+  const rows=c.rows.slice().reverse().map(r=>`<button class="dt-r" onclick="dtEditDay('${r.d}')"><span>${dayLabel(r.d)}${r.man?'<span class="dt-man">MANUAL</span>':''}</span><span class="r sensitive">${dtG(r.goal)}</span><span class="r sensitive ${r.a!=null?sgnCls(r.a):''}">${r.a!=null?cPnl(r.a):'—'}</span><span class="r sensitive">${dtG(r.bal)}</span><span class="dt-ok ${r.a==null?'':r.hit?'y':'n'}">${r.a==null?'–':r.hit?'✓':'✗'}</span></button>`).join('');
+  body.innerHTML=set+today+sum+form+`<div class="dt-tbl"><div class="dt-r h"><span>Day</span><span class="r">Goal</span><span class="r">Actual</span><span class="r">Balance</span><span></span></div>${rows}</div><p class="hint" style="text-align:center;margin-top:10px">Tap a day to type that day's profit yourself.</p>`;
+}
+window.openTarget=()=>{
+  dtMode='';
+  renderTarget();
+  $('targetModal').hidden=false;
+  syncHistory().then(()=>{if(!$('targetModal').hidden&&!dtMode)renderTarget();render();});
+};
+window.closeTarget=()=>{$('targetModal').hidden=true;};
+window.dtEdit=()=>{dtMode='edit';renderTarget();};
+window.dtCancel=()=>{dtMode='';renderTarget();};
+window.dtEditDay=d=>{dtMode=d;renderTarget();setTimeout(()=>{const i=$('dtDay');if(i)i.focus();},50);};
+async function saveTarget(){
+  if(!currentUser)return;
+  try{await setDoc(doc(db,'portfolios',currentUser.uid),{target},{merge:true});setSyncStatus('ok');}
+  catch(e){console.error(e);showToast("Couldn't save to the cloud. Check your connection.",'error');}
+}
+window.dtSave=()=>{
+  const start=parseFloat($('dtStart').value),rate=parseFloat($('dtRate').value),since=$('dtSince').value;
+  if(!(start>0)||!(rate>0)||rate>100||!/^\d{4}-\d{2}-\d{2}$/.test(since)||since>todayISO()){
+    showToast('Enter a start amount, a daily target between 0 and 100, and a start date that is not in the future.','warning',4000);return;
+  }
+  target={start,rate,since,manual:target?target.manual:{}};
+  dtMode='';saveTarget();renderTarget();render();
+};
+window.dtDaySave=()=>{
+  const v=parseFloat($('dtDay').value);
+  if(!isFinite(v)){showToast('Enter the profit for this day. A loss is a negative number.','warning',3500);return;}
+  target.manual[dtMode]=v;dtMode='';saveTarget();renderTarget();render();
+};
+window.dtDayAuto=()=>{delete target.manual[dtMode];dtMode='';saveTarget();renderTarget();render();};
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // USDT balance
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // Remaining = added - withdrawn - buys (price x qty) + sales. Fees are paid in BNB, so they are not part of it.
@@ -1913,7 +2072,7 @@ function render(){
   let html='';
   if(shown.length)html+=`<div class="holdings">${shown.map(it=>coinHTML(it,portfolio.indexOf(it))).join('')}</div>`;
   if(!html)html=`<div class="empty"><h3>No open positions</h3><p>Everything is sold. Your profit and loss is saved in Trades.</p><button class="btn primary" onclick="openModal(null)">Add Buy</button></div>`;
-  $('groups').innerHTML=html+cashHTML();
+  $('groups').innerHTML=html+cashHTML()+targetHTML();
 }
 
 function coinHTML(item,idx){
@@ -2284,7 +2443,7 @@ $('openAddBtn').addEventListener('click',()=>openModal(null));
 $('cancelBtn').addEventListener('click',()=>closeModal());
 
 // Escape closes whichever sheet is open
-const sheetClosers={tradesModal:()=>closeTrades(),histModal:()=>closeHist(),sellModal:()=>closeSell(),alertModal:()=>closeAlerts(),editBuyModal:()=>closeEditBuy(),modal:()=>closeModal(),userMenu:()=>closeUserMenu()};
+const sheetClosers={targetModal:()=>closeTarget(),tradesModal:()=>closeTrades(),histModal:()=>closeHist(),sellModal:()=>closeSell(),alertModal:()=>closeAlerts(),editBuyModal:()=>closeEditBuy(),modal:()=>closeModal(),userMenu:()=>closeUserMenu()};
 document.addEventListener('keydown',e=>{
   if(e.key!=='Escape')return;
   for(const id of Object.keys(sheetClosers)){if(!$(id).hidden){sheetClosers[id]();break;}}
