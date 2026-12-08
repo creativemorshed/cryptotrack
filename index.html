@@ -2043,11 +2043,13 @@ function render(){
 
   const A=aggregate(opens);
   const totalPnL=A.pnl,marginSum=A.margin;
-  const balance=marginSum+totalPnL;
+  const ua=usdtStats();
+  // Portfolio Value = your coins at today's prices + the USDT you still hold (Cash)
+  const balance=marginSum+totalPnL+(ua.has?ua.remaining:0);
 
   // Hero
   $('totalValue').textContent=cUSD(balance);
-  {const ua=usdtStats();$('totMargin').textContent=cUSD(ua.has?ua.net:marginSum);}
+  $('totMargin').textContent=cUSD(ua.has?ua.net:marginSum);
   let day=0,dayOK=false;
   opens.forEach(it=>{
     const pc=priceCache[it.coinId];
