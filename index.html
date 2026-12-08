@@ -1094,13 +1094,13 @@ const cPnl=v=>v==null||isNaN(v)?'—':(v>0?'+':'')+cPrice(v);
 const fPct=v=>v==null||isNaN(v)?'—':v.toFixed(2)+'%';
 const fPctS=v=>v==null||isNaN(v)?'—':(v>0?'+':'')+v.toFixed(2)+'%';
 // Quantities: always at least two decimals; if the value has more, show as many as it really has (up to 8).
-// 720 -> 720.00, 720.5 -> 720.50, 0.0123 -> 0.0123, 1200 -> 1,200.00
+// 720 -> 720.00, 720.5 -> 720.50, 0.0123 -> 0.0123, 1200 -> 1.20K, 2500000 -> 2.50M
 function fNum(v){
   if(v==null||isNaN(v))return'—';
-  const t=Number(v).toFixed(8).replace(/0+$/,'');
-  let[int,dec=''] = t.split('.');
-  dec=dec.padEnd(2,'0');
-  return int.replace(/\B(?=(\d{3})+(?!\d))/g,',')+'.'+dec;
+  const a=Math.abs(v),u=a>=1e6?'M':a>=1e3?'K':'',x=u==='M'?v/1e6:u==='K'?v/1e3:v;
+  const t=Number(x).toFixed(8).replace(/0+$/,'');
+  const[int,dec='']=t.split('.');
+  return int+'.'+dec.padEnd(2,'0')+u;
 }
 const fNumFull=fNum;
 const sgnCls=v=>v>0?'pos':v<0?'neg':'flat';
