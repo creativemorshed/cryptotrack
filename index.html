@@ -1768,7 +1768,7 @@ function renderTarget(){
     return;
   }
   if(!target||dtMode==='edit'){
-    body.innerHTML=`<div class="dt-set"><div>Start Amount<b class="sensitive">${cUSD(base.start)}</b></div><div>Start Date<b>${dayLabel(base.since)}</b></div><div>Source<b>USDT</b></div></div>
+    body.innerHTML=`<div class="dt-set" style="grid-template-columns:1fr 1fr"><div>Start Amount<b class="sensitive">${cUSD(base.start)}</b></div><div>Start Date<b>${dayLabel(base.since)}</b></div></div>
     <div class="dt-form">
       <div class="field"><label class="label" for="dtRate">Daily Target (%)</label><input class="input" id="dtRate" type="number" inputmode="decimal" step="any" min="0" placeholder="0.5" value="${target?target.rate:''}"/><div class="hint">Your goal each day, as a percent of that day's starting balance.</div></div>
       <div class="btns">${target?'<button class="btn ghost" onclick="dtCancel()">Cancel</button>':''}<button class="btn primary" onclick="dtSave()">Save</button></div>
