@@ -2520,6 +2520,7 @@ $('searchResults').addEventListener('click',e=>{
 });
 async function pickCoin(id,name,symbol,image){
   selCoin={id,name,symbol,image};
+  suggestNote();
   $('searchResults').hidden=true;
   $('coinSearch').value='';
   try{
@@ -2535,11 +2536,17 @@ async function pickCoin(id,name,symbol,image){
   $('amtInput').focus();
 }
 let autoNote='';
-function showSelCoin(){
-  // Suggest a note: the first buy of a coin is "First Buy", later ones "DCA #1", "DCA #2"… (editable)
-  const ex=portfolio.find(p=>p.coinId===selCoin.id),sug=ex&&ex.buys.length?'DCA #'+ex.buys.length:'First Buy';
+// Suggest a note: "First Buy" for the first buy of a coin (or a fresh start after you sold it all),
+// then "DCA #1", "DCA #2"… It stays editable and never overwrites something you typed.
+function suggestNote(){
+  if(!selCoin)return;
+  const ex=portfolio.find(p=>p.coinId===selCoin.id);
+  const sug=ex&&ex.buys.length&&dca(ex).qty>EPS?'DCA #'+ex.buys.length:'First Buy';
   const ni=$('noteInput');
   if(!ni.value||ni.value===autoNote){ni.value=sug;autoNote=sug;}
+}
+function showSelCoin(){
+  suggestNote();
   $('selName').textContent=`${selCoin.name} (${selCoin.symbol})`;
   $('selPrice').textContent=selCoin.price?`Current price: ${fUSD(selCoin.price)}`:'Price unavailable';
   const img=$('selImg');
