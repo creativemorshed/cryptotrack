@@ -313,7 +313,10 @@
     .dt-set{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}
     .dt-set div{background:var(--raised);border-radius:12px;padding:8px 10px;font-size:11px;color:var(--muted)}
     .dt-set b{display:block;font-size:14px;color:var(--text);margin-top:2px}
-    .dt-edit{display:block;margin:0 auto 12px;font-size:12px}
+    .dt-head{margin-bottom:14px;padding:10px 12px 10px 18px}
+    .dt-gear{width:38px;height:38px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;color:var(--sub);flex-shrink:0}
+    .dt-gear:hover{color:var(--text);border-color:var(--sub)}
+    .dt-gear.on{color:var(--pur);border-color:var(--pur)}
     .dt-today{background:var(--pur-bg);border:1.5px solid var(--pur);border-radius:16px;padding:12px 14px;margin-bottom:10px}
     .dt-today .a{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--sub);font-weight:600}
     .dt-tag{font-size:11px;font-weight:800;padding:2px 8px;border-radius:8px;background:var(--gain-bg);color:var(--gain)}
@@ -468,6 +471,7 @@
 
     .seg{display:flex;gap:3px;background:var(--raised);padding:3px;border-radius:var(--r-md)}
     .seg-btn{flex:1;height:38px;border-radius:11px;font-weight:600;font-size:13px;color:var(--sub);text-align:center;display:flex;align-items:center;justify-content:center;gap:6px}
+    .seg.days .seg-btn{height:34px;font-size:11px;padding:0;min-width:0}
     .seg-btn.on{background:var(--seg-on);color:var(--text);box-shadow:var(--shadow-sm)}
     .seg-btn.on.spot{background:var(--spot-bg);color:var(--spot);box-shadow:inset 0 0 0 1.5px var(--spot)}
     .seg-btn.on.long{background:var(--gain-bg);color:var(--gain);box-shadow:inset 0 0 0 1.5px var(--gain)}
@@ -588,6 +592,12 @@
           </div>
         </div>
         <p class="note-box" id="rateNote" hidden></p>
+        <div class="setting">
+          <span class="k">Week Starts On</span>
+          <div class="seg days" id="weekSeg">
+            <button class="seg-btn" data-d="1">Mon</button><button class="seg-btn" data-d="2">Tue</button><button class="seg-btn" data-d="3">Wed</button><button class="seg-btn" data-d="4">Thu</button><button class="seg-btn" data-d="5">Fri</button><button class="seg-btn" data-d="6">Sat</button><button class="seg-btn" data-d="0">Sun</button>
+          </div>
+        </div>
         <button class="setting fee-row" id="feeSwitch" role="switch" aria-checked="true" style="width:100%;text-align:left">
           <span class="fee-l"><span class="fee-ic">%</span><span><span class="fee-t">Binance fee</span><span class="fee-sub">0.075% · paid in BNB</span></span></span>
           <span class="sw"></span>
@@ -726,8 +736,9 @@
 <div class="overlay" id="targetModal" hidden onclick="if(event.target===this)closeTarget()">
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="targetTitle">
     <div class="grab"></div>
-    <div class="head-card trades-head">
+    <div class="head-card dt-head">
       <h2 class="sheet-title" id="targetTitle">Daily Target</h2>
+      <button class="dt-gear" id="dtGear" aria-label="Daily target settings" onclick="dtEdit()" data-ic="gear" data-size="18"></button>
     </div>
     <div id="targetBody"></div>
     <button class="btn ghost" style="width:100%;margin-top:18px" onclick="closeTarget()">Close</button>
@@ -978,6 +989,7 @@ const histCache={};let histBusy=false,histFailAt=0,histToken=0;
 // Icons (stroke icons, inherit text colour)
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 const ICONS={
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
   logo:'<polyline points="3 17 9 11 13 15 21 7"/><polyline points="15 7 21 7 21 13"/>',
   eye:'<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/>',
   eyeoff:'<path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><path d="M1 1l22 22"/>',
@@ -1188,7 +1200,7 @@ function listenCloud(userId){
     history=(Array.isArray(d.history)?d.history:[]).filter(h=>h&&typeof h.d==='string'&&isFinite(h.v)&&isFinite(h.p)&&isFinite(h.i)).sort((a,b)=>a.d<b.d?-1:1);
     lastHistJson=JSON.stringify(history);
     const tg=d.target;
-    target=tg&&tg.start>0&&tg.rate>0&&/^\d{4}-\d{2}-\d{2}$/.test(tg.since||'')?{start:+tg.start,rate:+tg.rate,since:tg.since,manual:(tg.manual&&typeof tg.manual==='object')?tg.manual:{}}:null;
+    target=tg&&tg.rate>0?{rate:+tg.rate,manual:(tg.manual&&typeof tg.manual==='object')?tg.manual:{}}:null;
     render();renderAlertBadge();
     if(!$('targetModal').hidden)renderTarget();
     if(!$('usdtModal').hidden)renderUsdt();
@@ -1396,6 +1408,12 @@ function sparkHTML(arr,w=48,h=24){
 // from CoinGecko once (only for coins you already held at the start) and keep it for a while.
 const HIST_TTL=d=>d<=31?15*60e3:3*3600e3;
 const PERIOD_DAYS={'1w':7,'1m':30,'1y':365};
+// A week runs from the chosen start day (Monday by default, as on Binance) at 00:00 UTC
+const weekDay=()=>{const v=parseInt(store.get('ct-week-start','1'),10);return v>=0&&v<=6?v:1;};
+function weekStartMs(now=Date.now()){
+  const d=new Date(now),day=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate());
+  return day-((d.getUTCDay()-weekDay()+7)%7)*864e5;
+}
 const isoDay=t=>new Date(t).toISOString().slice(0,10);
 function firstBuyMs(){
   let first=Infinity;
@@ -1433,7 +1451,7 @@ const profitOf=(it,d,price)=>{
 function periodStats(){
   const now=Date.now(),first=firstBuyMs();
   const days=PERIOD_DAYS[period];
-  let t0=days?now-days*864e5:null;
+  let t0=days?(period==='1w'?weekStartMs(now):now-days*864e5):null;
   const clipped=t0==null||(first!=null&&first>=t0);   // you started after the period began
   if(clipped)t0=null;
   const iso0=t0==null?null:isoDay(t0);
@@ -1701,11 +1719,17 @@ function autoProfit(d){
   if(prev)return cur.p-prev.p;
   return history[0]&&history[0].d===d?cur.p:null;
 }
+// Start amount and start date come from your USDT balance: what you have put in, and the day you first added it
+function targetBase(){
+  const u=usdtStats();
+  return u.has&&u.net>0&&u.start?{start:u.net,since:u.start}:null;
+}
 function targetCalc(){
-  if(!target)return null;
+  const base=targetBase();
+  if(!target||!base)return null;
   const today=isoDay(Date.now()),rows=[];
-  let bal=target.start;
-  for(let t=Date.parse(target.since+'T00:00:00Z');isoDay(t)<=today;t+=DAY){
+  let bal=base.start;
+  for(let t=Date.parse(base.since+'T00:00:00Z');isoDay(t)<=today;t+=DAY){
     const d=isoDay(t),goal=bal*target.rate/100,man=target.manual[d];
     const a=man!=null&&isFinite(man)?+man:autoProfit(d);
     if(a!=null)bal+=a;
@@ -1723,10 +1747,11 @@ const dtG=v=>useTaka()?cUSD(v):"$"+u2(Math.round(v*100)/100);
 function targetHTML(){
   if(!portfolio.length)return'';
   const head='<div class="cash-sec">Daily Target</div>';
-  const c=targetCalc();
-  if(!c)return head+`<button class="dt-card empty" onclick="openTarget()"><div class="dt-top"><b>Set Your Daily Target</b><span>Start ›</span></div><div class="dt-ft" style="margin-top:8px"><span>Track your daily profit goal against what you really earn.</span></div></button>`;
-  const t=c.today;
-  if(!t)return head+`<button class="dt-card" onclick="openTarget()"><div class="dt-top"><b>Starts ${dayLabel(target.since)}</b><span>Report ›</span></div><div class="dt-ft" style="margin-top:8px"><span>Goal ${target.rate}% a day on ${cUSD(target.start)}</span></div></button>`;
+  const base=targetBase();
+  if(!base)return head+`<button class="dt-card empty" onclick="openUsdt()"><div class="dt-top"><b>Add Your USDT First</b><span>Add ›</span></div><div class="dt-ft" style="margin-top:8px"><span>Your start amount and date come from your USDT balance.</span></div></button>`;
+  if(!target)return head+`<button class="dt-card empty" onclick="openTarget()"><div class="dt-top"><b>Set Your Daily Target</b><span>Set ›</span></div><div class="dt-ft" style="margin-top:8px"><span>Track your daily profit goal against what you really earn.</span></div></button>`;
+  const c=targetCalc(),t=c&&c.today;
+  if(!t)return head+`<button class="dt-card" onclick="openTarget()"><div class="dt-top"><b>Starts ${dayLabel(base.since)}</b><span>Report ›</span></div><div class="dt-ft" style="margin-top:8px"><span>Goal ${target.rate}% a day on ${cUSD(base.start)}</span></div></button>`;
   const pct=t.a!=null&&t.goal>0?Math.max(0,Math.min(100,t.a/t.goal*100)):0;
   return head+`<button class="dt-card" onclick="openTarget()">
     <div class="dt-top"><b>Today · ${dayLabel(t.d)}</b><span>Report ›</span></div>
@@ -1736,23 +1761,26 @@ function targetHTML(){
   </button>`;
 }
 function renderTarget(){
-  const body=$('targetBody');
-  const c=targetCalc();
+  const body=$('targetBody'),base=targetBase();
+  $('dtGear').classList.toggle('on',dtMode==='edit');
+  if(!base){
+    body.innerHTML=`<p class="note-box">Daily Target needs your USDT balance: your start amount and start date come from it.</p><button class="btn primary" style="width:100%" onclick="closeTarget();openUsdt()">Add USDT</button>`;
+    return;
+  }
   if(!target||dtMode==='edit'){
-    const t=target||{start:'',rate:0.5,since:todayISO()};
-    body.innerHTML=`<div class="dt-form">
-      <div class="field"><label class="label" for="dtStart">Start Amount (USD)</label><input class="input" id="dtStart" type="number" inputmode="decimal" step="any" min="0" placeholder="100" value="${t.start}"/></div>
-      <div class="field"><label class="label" for="dtRate">Daily Target (%)</label><input class="input" id="dtRate" type="number" inputmode="decimal" step="any" min="0" placeholder="0.5" value="${t.rate}"/></div>
-      <div class="field"><label class="label" for="dtSince">Start Date</label><input class="input" id="dtSince" type="date" value="${t.since}"/></div>
+    body.innerHTML=`<div class="dt-set" style="grid-template-columns:1fr 1fr"><div>Start Amount<b class="sensitive">${cUSD(base.start)}</b></div><div>Start Date<b>${dayLabel(base.since)}</b></div></div>
+    <div class="dt-form">
+      <div class="field"><label class="label" for="dtRate">Daily Target (%)</label><input class="input" id="dtRate" type="number" inputmode="decimal" step="any" min="0" placeholder="0.5" value="${target?target.rate:''}"/><div class="hint">Your goal each day, as a percent of that day's starting balance.</div></div>
       <div class="btns">${target?'<button class="btn ghost" onclick="dtCancel()">Cancel</button>':''}<button class="btn primary" onclick="dtSave()">Save</button></div>
     </div>`;
     return;
   }
+  const c=targetCalc();
   const td=c.today;
-  const set=`<div class="dt-set"><div>Start<b class="sensitive">${cUSD(target.start)}</b></div><div>Target<b>${target.rate}% / day</b></div><div>Since<b>${dayLabel(target.since)}</b></div></div><button class="link-btn dt-edit" onclick="dtEdit()">Edit Settings</button>`;
+  const set=`<div class="dt-set" style="margin-bottom:12px"><div>Start<b class="sensitive">${cUSD(base.start)}</b></div><div>Target<b>${target.rate}% / day</b></div><div>Since<b>${dayLabel(base.since)}</b></div></div>`;
   const today=td?`<div class="dt-today"><div class="a"><span>Today · ${dayLabel(td.d)}</span><span class="dt-tag ${td.a==null?'no':td.hit?'':'no'}">${td.a==null?'NO DATA':td.hit?'HIT ✓':'IN PROGRESS'}</span></div>
     <div class="dt-row"><b class="sensitive ${td.a!=null?sgnCls(td.a):''}">${td.a!=null?cPnl(td.a):'—'}</b><small class="sensitive">Goal ${dtG(td.goal)}</small></div>
-    <div class="dt-bar"><i class="${td.hit?'':'miss'}" style="width:${td.a!=null&&td.goal>0?Math.max(0,Math.min(100,td.a/td.goal*100)):0}%"></i></div></div>`:'<p class="note-box">Your target starts on '+dayLabel(target.since)+'.</p>';
+    <div class="dt-bar"><i class="${td.hit?'':'miss'}" style="width:${td.a!=null&&td.goal>0?Math.max(0,Math.min(100,td.a/td.goal*100)):0}%"></i></div></div>`:'<p class="note-box">Your target starts on '+dayLabel(base.since)+'.</p>';
   const sum=`<div class="dt-sum"><div>Hit Days<b>${c.hits} / ${c.days}</b></div><div>Actual<b class="sensitive ${sgnCls(c.actual)}">${cPnl(c.actual)}</b></div><div>Goal<b class="sensitive">${dtG(c.goal)}</b></div></div>`;
   let form='';
   if(dtMode&&dtMode!=='edit'){
@@ -1764,7 +1792,7 @@ function renderTarget(){
   body.innerHTML=set+today+sum+form+`<div class="dt-tbl"><div class="dt-r h"><span>Day</span><span class="r">Goal</span><span class="r">Actual</span><span class="r">Balance</span><span></span></div>${rows}</div><p class="hint" style="text-align:center;margin-top:10px">Tap a day to type that day's profit yourself.</p>`;
 }
 window.openTarget=()=>{
-  dtMode='';
+  dtMode=target?'':'edit';
   renderTarget();
   $('targetModal').hidden=false;
   syncHistory().then(()=>{if(!$('targetModal').hidden&&!dtMode)renderTarget();render();});
@@ -1779,11 +1807,9 @@ async function saveTarget(){
   catch(e){console.error(e);showToast("Couldn't save to the cloud. Check your connection.",'error');}
 }
 window.dtSave=()=>{
-  const start=parseFloat($('dtStart').value),rate=parseFloat($('dtRate').value),since=$('dtSince').value;
-  if(!(start>0)||!(rate>0)||rate>100||!/^\d{4}-\d{2}-\d{2}$/.test(since)||since>todayISO()){
-    showToast('Enter a start amount, a daily target between 0 and 100, and a start date that is not in the future.','warning',4000);return;
-  }
-  target={start,rate,since,manual:target?target.manual:{}};
+  const rate=parseFloat($('dtRate').value);
+  if(!(rate>0)||rate>100){showToast('Enter a daily target between 0 and 100 percent.','warning',3500);return;}
+  target={rate,manual:target?target.manual:{}};
   dtMode='';saveTarget();renderTarget();render();
 };
 window.dtDaySave=()=>{
@@ -1920,8 +1946,9 @@ function periodCaption(r){
   if(r.state==='loading')return'Loading history…';
   if(r.state==='error')return'Couldn\'t load price history. <button class="link-btn" onclick="retryHistory()">Try Again</button>';
   if(r.clipped)return r.since!=null?`Since your first buy · ${fmt(r.since)}`:'Since you started investing';
-  const name=period==='1w'?'7 days':period==='1m'?'30 days':'year';
-  return`Last ${name==='year'?'year':name} · counted from your buys`;
+  if(period==='1w')return`This week · since ${new Date(weekStartMs()).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',timeZone:'UTC'})} · counted from your buys`;
+  const name=period==='1m'?'30 days':'year';
+  return`Last ${name} · counted from your buys`;
 }
 
 // Keep the big balance on one line: shrink the font until it fits its column
@@ -1942,6 +1969,12 @@ $('curSeg').addEventListener('click',e=>{
   syncCurControls();render();ensureRate();
 });
 syncCurControls();
+const syncWeekSeg=()=>document.querySelectorAll('#weekSeg .seg-btn').forEach(b=>b.classList.toggle('on',+b.dataset.d===weekDay()));
+$('weekSeg').addEventListener('click',e=>{
+  const b=e.target.closest('.seg-btn');if(!b||+b.dataset.d===weekDay())return;
+  store.set('ct-week-start',b.dataset.d);syncWeekSeg();render();
+});
+syncWeekSeg();
 let resizeTO=null;
 window.addEventListener('resize',()=>{clearTimeout(resizeTO);resizeTO=setTimeout(fitHeroValue,150);});
 
@@ -2010,11 +2043,13 @@ function render(){
 
   const A=aggregate(opens);
   const totalPnL=A.pnl,marginSum=A.margin;
-  const balance=marginSum+totalPnL;
+  const ua=usdtStats();
+  // Portfolio Value = your coins at today's prices + the USDT you still hold (Cash)
+  const balance=marginSum+totalPnL+(ua.has?ua.remaining:0);
 
   // Hero
   $('totalValue').textContent=cUSD(balance);
-  {const ua=usdtStats();$('totMargin').textContent=cUSD(ua.has?ua.net:marginSum);}
+  $('totMargin').textContent=cUSD(ua.has?ua.net:marginSum);
   let day=0,dayOK=false;
   opens.forEach(it=>{
     const pc=priceCache[it.coinId];
@@ -2485,6 +2520,7 @@ $('searchResults').addEventListener('click',e=>{
 });
 async function pickCoin(id,name,symbol,image){
   selCoin={id,name,symbol,image};
+  suggestNote();
   $('searchResults').hidden=true;
   $('coinSearch').value='';
   try{
@@ -2500,11 +2536,17 @@ async function pickCoin(id,name,symbol,image){
   $('amtInput').focus();
 }
 let autoNote='';
-function showSelCoin(){
-  // Suggest a note: the first buy of a coin is "First Buy", later ones "DCA #1", "DCA #2"… (editable)
-  const ex=portfolio.find(p=>p.coinId===selCoin.id),sug=ex&&ex.buys.length?'DCA #'+ex.buys.length:'First Buy';
+// Suggest a note: "First Buy" for the first buy of a coin (or a fresh start after you sold it all),
+// then "DCA #1", "DCA #2"… It stays editable and never overwrites something you typed.
+function suggestNote(){
+  if(!selCoin)return;
+  const ex=portfolio.find(p=>p.coinId===selCoin.id);
+  const sug=ex&&ex.buys.length&&dca(ex).qty>EPS?'DCA #'+ex.buys.length:'First Buy';
   const ni=$('noteInput');
   if(!ni.value||ni.value===autoNote){ni.value=sug;autoNote=sug;}
+}
+function showSelCoin(){
+  suggestNote();
   $('selName').textContent=`${selCoin.name} (${selCoin.symbol})`;
   $('selPrice').textContent=selCoin.price?`Current price: ${fUSD(selCoin.price)}`:'Price unavailable';
   const img=$('selImg');
