@@ -284,16 +284,17 @@
     .hs .v{font-size:15px;margin-top:2px}
 
     /* ───────── Best and weakest holding tiles ───────── */
-    .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:20px 16px 0}
-    .tile{min-width:0;background:var(--surface);border-radius:var(--r-lg);padding:14px 16px;box-shadow:var(--shadow),0 0 0 1px var(--line-soft)}
-    .tile-k{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--sub)}
-    .tile-k i{width:8px;height:8px;border-radius:50%}
-    .tile.spot .tile-k i{background:var(--spot)}
-    .tile.worst .tile-k i{background:var(--accent)}
-    .tile-v{font:700 20px/1.25 var(--display);letter-spacing:-.01em;margin:8px 0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .tile-p{font:700 24px/1.1 var(--display);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-    .tile-s{font-size:13px;font-weight:600;color:var(--muted);margin-top:4px;font-variant-numeric:tabular-nums}
-    .tile-s.pos{color:var(--gain)}.tile-s.neg{color:var(--loss)}
+    .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 16px 0}
+    .tile{min-width:0;background:var(--surface);border-radius:var(--r-lg);padding:12px;border:1.5px solid var(--bc,var(--line));box-shadow:var(--shadow-sm)}
+    .tile.spot{--bc:var(--spot)}.tile.worst{--bc:var(--accent)}
+    .tile-k{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+    .tile-k svg{width:12px;height:12px;flex-shrink:0}
+    .tile-row{display:flex;align-items:center;gap:8px;min-width:0}
+    .tile-ic{width:26px;height:26px;border-radius:50%;flex-shrink:0;display:grid;place-items:center;color:#fff;font-weight:700;font-size:12px;overflow:hidden}
+    .tile-ic img{width:100%;height:100%;object-fit:cover}
+    .tile-v{flex:1;min-width:3ch;font:700 15px/1.2 var(--display);letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .tile-p{flex-shrink:0;font:700 15px/1.2 var(--display);letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap}
+    .tile-p.pos{color:var(--gain)}.tile-p.neg{color:var(--loss)}
 
     /* ───────── Allocation ───────── */
     .alloc{margin:20px 20px 0}
@@ -603,22 +604,6 @@
       </div>
     </section>
 
-    <!-- Best and weakest holding -->
-    <div class="tiles" id="balanceCards" hidden>
-      <div class="tile spot">
-        <div class="tile-k"><i></i>Best Holding</div>
-        <div class="tile-v" id="bestName">—</div>
-        <div class="tile-p sensitive" id="bestPct">—</div>
-        <div class="tile-s sensitive" id="bestSub">—</div>
-      </div>
-      <div class="tile worst">
-        <div class="tile-k"><i></i>Worst Holding</div>
-        <div class="tile-v" id="worstName">—</div>
-        <div class="tile-p sensitive" id="worstPct">—</div>
-        <div class="tile-s sensitive" id="worstSub">—</div>
-      </div>
-    </div>
-
     <!-- Allocation -->
     <section class="alloc" id="allocWrap" hidden>
       <button class="alloc-head" id="allocToggleBtn" aria-expanded="false" onclick="toggleAlloc()"><span>Allocation</span><span data-ic="chevron" data-size="16"></span></button>
@@ -626,9 +611,18 @@
       <div class="legend" id="allocLegend" hidden></div>
     </section>
 
-    <div class="sect-head head-card bs-card">
-      <button class="bs-btn b-buy" id="openAddBtn">BUY</button>
-      <button class="bs-btn b-sell" id="openSellBtn" onclick="openManualSell(true)">SELL</button>
+    <!-- Best and worst holding -->
+    <div class="tiles" id="balanceCards" hidden>
+      <div class="tile spot">
+        <div class="tile-k"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8l4-4 4 4"/></svg>Best Holding</div>
+        <div class="tile-row"><span class="tile-ic" id="bestIc"></span><span class="tile-v" id="bestName">—</span><span class="tile-p sensitive" id="bestPct">—</span></div>
+        <span id="bestSub" hidden></span>
+      </div>
+      <div class="tile worst">
+        <div class="tile-k"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4l4 4 4-4"/></svg>Worst Holding</div>
+        <div class="tile-row"><span class="tile-ic" id="worstIc"></span><span class="tile-v" id="worstName">—</span><span class="tile-p sensitive" id="worstPct">—</span></div>
+        <span id="worstSub" hidden></span>
+      </div>
     </div>
 
     <div class="colhead" id="colHead" hidden>
@@ -644,6 +638,11 @@
     </div>
 
     <div id="groups"></div>
+
+    <div class="sect-head head-card bs-card">
+      <button class="bs-btn b-buy" id="openAddBtn">BUY</button>
+      <button class="bs-btn b-sell" id="openSellBtn" onclick="openManualSell(true)">SELL</button>
+    </div>
     <div style="height:calc(40px + var(--bottom))"></div>
   </div>
 </div>
@@ -1885,13 +1884,15 @@ function render(){
   $('balanceCards').hidden=false;
   const ranked=opens.map(it=>({it,m:metricsOf(it)})).filter(x=>x.m.pct!=null).sort((a,b)=>b.m.pct-a.m.pct);
   const tile=(prefix,x)=>{
-    const n=$(prefix+'Name'),p=$(prefix+'Pct'),sub=$(prefix+'Sub');
-    if(!x){n.textContent='—';p.textContent='—';p.className='tile-p';sub.textContent=ranked.length?'Only one coin so far':'Waiting for prices';sub.className='tile-s';return;}
+    const n=$(prefix+'Name'),p=$(prefix+'Pct');
+    const ic=$(prefix+'Ic');
+    if(!x){n.textContent='—';p.textContent=ranked.length?'':'—';p.className='tile-p';ic.innerHTML='';ic.style.background='transparent';return;}
+    const sym=(x.it.symbol||x.it.name||'?').toUpperCase(),cl=col(portfolio.indexOf(x.it));
+    ic.style.background=cl;
+    ic.innerHTML=x.it.image?`<img src="${esc(x.it.image)}" alt="" onerror="this.remove()">`:esc(sym.charAt(0));
     n.textContent=(x.it.symbol||x.it.name).toUpperCase();
     p.textContent=fPctS(x.m.pct);
     p.className='tile-p sensitive '+sgnCls(x.m.pct);
-    sub.textContent=x.m.pnl!=null?cPnl(x.m.pnl):'—';
-    sub.className='tile-s sensitive '+(x.m.pnl!=null?sgnCls(x.m.pnl):'');
   };
   tile('best',ranked[0]);
   tile('worst',ranked.length>1?ranked[ranked.length-1]:null);
