@@ -1840,9 +1840,9 @@ function usdtStats(){
 }
 function cashHTML(){
   const u=usdtStats();
-  if(!u.has)return`<div class="cash-sec">Cash</div><button class="coin cash empty-cash" onclick="openUsdt()"><span class="cash-ic">₮</span><span class="coin-id"><span class="coin-name">USDT</span><span class="coin-meta">Not added yet</span></span><span class="cash-add">+ Add</span><span></span></button>`;
+  if(!u.has)return`<div class="cash-sec">Cash Deposit</div><button class="coin cash empty-cash" onclick="openUsdt()"><span class="cash-ic">₮</span><span class="coin-id"><span class="coin-name">USDT</span><span class="coin-meta">Not added yet</span></span><span class="cash-add">+ Add</span><span></span></button>`;
   const neg=u.remaining<0;
-  return`<div class="cash-sec">Cash</div><button class="coin cash" onclick="openUsdt()"><span class="cash-ic">₮</span><span class="coin-id"><span class="coin-name">USDT</span><span class="coin-meta">${neg?'Short By':'Remaining'}</span></span><span class="coin-num"><span class="coin-val sensitive ${neg?'neg':''}">${u2(Math.abs(u.remaining))}</span><span class="coin-meta sensitive">${neg?'USDT':'≈ $'+u2(u.remaining)}</span></span><span class="tm-chev" style="transform:rotate(-90deg)">${ic('chevron',14)}</span></button>`;
+  return`<div class="cash-sec">Cash Deposit</div><button class="coin cash" onclick="openUsdt()"><span class="cash-ic">₮</span><span class="coin-id"><span class="coin-name">USDT</span><span class="coin-meta">${neg?'Short By':'Remaining'}</span></span><span class="coin-num"><span class="coin-val sensitive ${neg?'neg':''}">${u2(Math.abs(u.remaining))}</span><span class="coin-meta sensitive">${neg?'USDT':'≈ $'+u2(u.remaining)}</span></span><span class="tm-chev" style="transform:rotate(-90deg)">${ic('chevron',14)}</span></button>`;
 }
 window.openUsdt=()=>{
   $('usdtDate').value=todayISO();$('usdtAmt').value='';$('usdtNote').value='';$('usdtFormHint').textContent='';
