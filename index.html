@@ -2112,8 +2112,6 @@ function render(){
   $('groups').innerHTML=html+cashHTML()+targetHTML();
 }
 
-// A quantity without needless zeros after the point: 720.00 -> 720, 1.20K -> 1.2K
-const qtyTrim=v=>fNum(v).replace(/(\.\d*?)0+(?=[A-Za-z]|$)/,'$1').replace(/\.(?=[A-Za-z]|$)/,'');
 function coinHTML(item,idx){
   const pc=priceCache[item.coinId]||{};
   const p=pc.usd,priceLoaded=p!=null;
@@ -2161,7 +2159,7 @@ function coinHTML(item,idx){
     const card=`<div class="lotcard">
       <div class="lot-h"><span class="t">Buy #${bi+1}${b.date?' · '+dayLabel(b.date):''}</span>${lot&&bPnl!==null?`<span class="${sgnCls(bPnl)} sensitive">${fPctS(bPnl)}</span>`:lot?'':'<span class="pos">Sold ✓</span>'}${btns}</div>
       <div class="lot-bar"><i style="width:${pct}%"></i></div>
-      <div class="lot-s"><span class="sensitive">${qtyTrim(held)}${held<b.qty-EPS?' of '+qtyTrim(b.qty):''} ${esc((item.symbol||'').toUpperCase())}</span><span class="sensitive">${b.price>0?'@ '+cUSD(b.price):'No buy price'}</span></div>
+      <div class="lot-s"><span class="sensitive">${fNum(held)}${held<b.qty-EPS?' of '+fNum(b.qty):''} ${esc((item.symbol||'').toUpperCase())}</span><span class="sensitive">${b.price>0?'@ '+cUSD(b.price):'No buy price'}</span></div>
       <div class="lot-s" style="margin-top:4px"><span>${b.note?esc(b.note):''}</span>${p>0&&held>0?`<span class="sensitive">Total ${cPrice(p*held)}</span>`:''}</div>
       ${mine.map(lotSale).join('')}
     </div>`;
