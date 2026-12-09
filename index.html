@@ -471,7 +471,8 @@
 
     .seg{display:flex;gap:3px;background:var(--raised);padding:3px;border-radius:var(--r-md)}
     .seg-btn{flex:1;height:38px;border-radius:11px;font-weight:600;font-size:13px;color:var(--sub);text-align:center;display:flex;align-items:center;justify-content:center;gap:6px}
-    .seg.days .seg-btn{height:34px;font-size:11px;padding:0;min-width:0}
+    .week-row{padding:10px 12px 10px 16px}
+    .wk-sel{appearance:none;-webkit-appearance:none;background:var(--raised) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%237A8BA0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 4l4 4 4-4'/%3E%3C/svg%3E") no-repeat right 12px center;border:0;border-radius:12px;padding:9px 32px 9px 14px;font:600 14px var(--body,inherit);color:var(--text);cursor:pointer}
     .seg-btn.on{background:var(--seg-on);color:var(--text);box-shadow:var(--shadow-sm)}
     .seg-btn.on.spot{background:var(--spot-bg);color:var(--spot);box-shadow:inset 0 0 0 1.5px var(--spot)}
     .seg-btn.on.long{background:var(--gain-bg);color:var(--gain);box-shadow:inset 0 0 0 1.5px var(--gain)}
@@ -594,14 +595,14 @@
           </div>
         </div>
         <p class="note-box" id="rateNote" hidden></p>
-        <div class="setting">
-          <span class="k">Week Starts On</span>
-          <div class="seg days" id="weekSeg">
-            <button class="seg-btn" data-d="1">Mon</button><button class="seg-btn" data-d="2">Tue</button><button class="seg-btn" data-d="3">Wed</button><button class="seg-btn" data-d="4">Thu</button><button class="seg-btn" data-d="5">Fri</button><button class="seg-btn" data-d="6">Sat</button><button class="seg-btn" data-d="0">Sun</button>
-          </div>
+        <div class="setting fee-row week-row">
+          <label class="fee-t" for="weekSel">Week Starts On</label>
+          <select class="wk-sel" id="weekSel">
+            <option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option><option value="0">Sunday</option>
+          </select>
         </div>
         <button class="setting fee-row" id="feeSwitch" role="switch" aria-checked="true" style="width:100%;text-align:left">
-          <span class="fee-l"><span class="fee-ic">%</span><span><span class="fee-t">Binance fee</span><span class="fee-sub">0.075% · paid in BNB</span></span></span>
+          <span class="fee-l"><span class="fee-ic">%</span><span><span class="fee-t">Binance fee</span><span class="fee-sub" id="feeSub">0.075% · paid in BNB</span></span></span>
           <span class="sw"></span>
         </button>
         <div class="setting">
@@ -971,10 +972,10 @@ function splitPortfolio(list){
 let selCoin=null,searchTO=null,openCard=null,currentUser=null,unsub=null;const posType='spot';
 // Binance with BNB fee payment: 0.1% less the 25% BNB discount. Worked out here, never typed in.
 // It counts against profit and loss but never comes out of the USDT balance (BNB pays it).
-const FEE_RATE=0.00075;
+const FEE_BNB=0.00075,FEE_USDT=0.001;   // Binance spot: 0.1%, with a 25% discount when paid in BNB
 const feeOn=()=>store.get('ct-fee-on','1')!=='0';
 const cFee=v=>cPrice(Math.round(v*1e4)/1e4);   // fees can be fractions of a cent
-const feeOf=(qty,price)=>feeOn()&&qty>0&&price>0?qty*price*FEE_RATE:0;
+const feeOf=(qty,price)=>qty>0&&price>0?qty*price*(feeOn()?FEE_BNB:FEE_USDT):0;
 let valuesHidden=false,allocOpen=false,alDir='above';
 let refreshSecs=parseInt(store.get('ct-refresh','120'),10);if(isNaN(refreshSecs))refreshSecs=120;
 let themePref=store.get('ct-theme','system');
@@ -1370,7 +1371,10 @@ document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='visible'&&refreshSecs>0&&portfolio.length&&currentUser&&Date.now()-lastUpdate>refreshSecs*1000)doRefresh();
 });
 $('refreshSel').value=String(refreshSecs);
-const syncFeeSwitch=()=>$('feeSwitch').setAttribute('aria-checked',feeOn()?'true':'false');
+const syncFeeSwitch=()=>{
+  $('feeSwitch').setAttribute('aria-checked',feeOn()?'true':'false');
+  $('feeSub').textContent=feeOn()?'0.075% · paid in BNB':'0.1% · paid in USDT';
+};
 syncFeeSwitch();
 $('feeSwitch').addEventListener('click',()=>{
   store.set('ct-fee-on',feeOn()?'0':'1');syncFeeSwitch();
@@ -1829,10 +1833,12 @@ function usdtStats(){
   const start=ins.reduce((m,x)=>(!m||x.date<m)?x.date:m,'');
   let spent=0,returned=0,fees=0,noPrice=0;
   if(start)portfolio.forEach(it=>{
-    (it.buys||[]).forEach(b=>{if(!b.date||b.date<start)return;if(b.price>0)spent+=b.qty*b.price;else noPrice++;});
-    (it.sells||[]).forEach(x=>{if(!x.date||x.date<start)return;returned+=x.qty*x.price;});
+    (it.buys||[]).forEach(b=>{if(!b.date||b.date<start)return;if(b.price>0){spent+=b.qty*b.price;fees+=feeOf(b.qty,b.price);}else noPrice++;});
+    (it.sells||[]).forEach(x=>{if(!x.date||x.date<start)return;returned+=x.qty*x.price;fees+=feeOf(x.qty,x.price);});
   });
-  return{added,withdrawn,net:added-withdrawn,start,spent,returned,fees,noPrice,remaining:added-withdrawn-spent+returned,has:usdt.length>0};
+  // With the Binance fee switch off the fee is paid in USDT, so it leaves your USDT balance; paid in BNB it does not
+  const usdtFees=feeOn()?0:fees;
+  return{added,withdrawn,net:added-withdrawn,start,spent,returned,fees:usdtFees,noPrice,remaining:added-withdrawn-spent+returned-usdtFees,has:usdt.length>0};
 }
 function cashHTML(){
   const u=usdtStats();
@@ -1967,12 +1973,8 @@ $('curSeg').addEventListener('click',e=>{
   syncCurControls();render();ensureRate();
 });
 syncCurControls();
-const syncWeekSeg=()=>document.querySelectorAll('#weekSeg .seg-btn').forEach(b=>b.classList.toggle('on',+b.dataset.d===weekDay()));
-$('weekSeg').addEventListener('click',e=>{
-  const b=e.target.closest('.seg-btn');if(!b||+b.dataset.d===weekDay())return;
-  store.set('ct-week-start',b.dataset.d);syncWeekSeg();render();
-});
-syncWeekSeg();
+$('weekSel').value=String(weekDay());
+$('weekSel').addEventListener('change',e=>{store.set('ct-week-start',e.target.value);render();});
 let resizeTO=null;
 window.addEventListener('resize',()=>{clearTimeout(resizeTO);resizeTO=setTimeout(fitHeroValue,150);});
 
