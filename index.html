@@ -1766,12 +1766,12 @@ function targetHTML(){
   const base=targetBase();
   if(!base)return head+`<button class="dt-card empty" onclick="openUsdt()"><div class="dt-top"><b>Add Your USDT First</b><span>Add ›</span></div><div class="dt-ft" style="margin-top:8px"><span>Your start amount and date come from your USDT balance.</span></div></button>`;
   const c=targetCalc(),r=c&&c.now;
-  if(!r)return head+`<button class="dt-card" onclick="openTarget()"><div class="dt-top"><b>Starts ${dayLabel(base.since)}</b><span>Report ›</span></div><div class="dt-ft" style="margin-top:8px"><span>Goal ${target.rate}% a month on ${cUSD(base.start)}</span></div></button>`;
+  if(!r)return head+`<button class="dt-card" onclick="openTarget()"><div class="dt-top"><b>Starts ${dayLabel(base.since)}</b></div><div class="dt-ft" style="margin-top:8px"><span>Goal ${target.rate}% a month on ${cUSD(base.start)}</span></div></button>`;
   const s=monthStats(r),L=c.last&&c.last.a!=null?c.last:null;
   const foot=r.a==null?`<span>Day ${r.day} of ${r.total}</span><span></span>`:
     `<span class="sensitive">${s.diff>=0?'Ahead of pace by':'Behind pace by'} ${dtG(Math.abs(s.diff))}</span><span class="sensitive">${L?`${esc(L.name)}: ${L.hit?'✓':'✗'} ${cPnl(L.a)}`:`Day ${r.day} of ${r.total}`}</span>`;
   return head+`<button class="dt-card" onclick="openTarget()">
-    <div class="dt-top"><b>${r.name} Target</b><span>Report ›</span></div>
+    <div class="dt-top"><b>${r.name} Target</b></div>
     <div class="dt-rw"><div class="dt-ring ${r.hit?'':'miss'}" style="--p:${(s.pct*3.6).toFixed(1)}deg"><div><span><b>${Math.round(s.pct)}%</b><span class="sensitive">of ${dtG(r.goal)}</span></span></div></div>
     <div class="dt-st"><div>Profit<b class="sensitive ${r.a!=null?sgnCls(r.a):''}">${r.a!=null?cPnl(r.a):'—'}</b></div><div>Remaining<b class="sensitive">${dtG(s.remain)}</b></div><div>Per day<b class="sensitive">${s.perDay==null?'—':dtG(s.perDay)}</b></div><div>Days left<b>${r.left}</b></div></div></div>
     <div class="dt-ft">${foot}</div>
@@ -1793,7 +1793,7 @@ function renderTarget(){
     return;
   }
   const c=targetCalc(),r=c.now;
-  const set=`<div class="dt-set" style="margin-bottom:12px"><div>Start<b class="sensitive">${cUSD(base.start)}</b></div><div>Target<b>${target.rate}% / month</b></div><div>Since<b>${dayLabel(base.since)}</b></div></div>`;
+  const set=`<div class="dt-set" style="margin-bottom:12px"><div>Start<b class="sensitive">${cUSD(base.start)}</b></div><div>Monthly Target<b>${target.rate}%</b></div><div>Since<b>${dayLabel(base.since)}</b></div></div>`;
   const s=monthStats(r);
   const cur=`<div class="dt-today"><div class="a"><span>${r.name} ${r.y} · Day ${r.day} of ${r.total}</span><span class="dt-tag ${r.a==null?'no':r.hit?'':'no'}">${r.a==null?'NO DATA':r.hit?'HIT ✓':'IN PROGRESS'}</span></div>
     <div class="dt-row"><b class="sensitive ${r.a!=null?sgnCls(r.a):''}">${r.a!=null?cPnl(r.a):'—'}</b><small class="sensitive">Goal ${dtG(r.goal)} · ${Math.round(s.pct)}%</small></div>
