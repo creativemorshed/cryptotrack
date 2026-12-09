@@ -298,7 +298,7 @@
     .tile-p{flex-shrink:0;font:700 15px/1.2 var(--display);letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap}
     .tile-p.pos{color:var(--gain)}.tile-p.neg{color:var(--loss)}
 
-    /* ───────── Daily target ───────── */
+    /* ───────── Monthly target ───────── */
     .dt-card{display:block;width:calc(100% - 32px);margin:0 16px 12px;padding:13px 14px;text-align:left;background:var(--pur-bg);border:1.5px solid var(--pur);border-radius:var(--r-lg)}
     .dt-card.empty{border-style:dashed;background:transparent}
     .dt-top{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:14px}
@@ -326,12 +326,19 @@
     .dt-sum b{display:block;font-size:15px;color:var(--text);margin-top:2px}
     .dt-sum b.pos{color:var(--gain)}.dt-sum b.neg{color:var(--loss)}
     .dt-tbl{border-radius:14px;box-shadow:0 0 0 1px var(--line);overflow:hidden}
-    .dt-r{display:grid;grid-template-columns:minmax(104px,1.6fr) 1fr 1fr 1fr 26px;gap:4px;width:100%;padding:10px 12px;font-size:12.5px;align-items:center;border-top:1px solid var(--line);text-align:left}
+    .dt-r{display:grid;grid-template-columns:minmax(118px,1.7fr) 1fr 1fr 1fr 26px;gap:4px;width:100%;padding:10px 12px;font-size:12.5px;align-items:center;border-top:1px solid var(--line);text-align:left}
     .dt-r.h{background:var(--raised);font-size:10.5px;color:var(--muted);text-transform:uppercase;font-weight:700;border:0}
     .dt-r>span:first-child{white-space:nowrap}.dt-r .r{text-align:right}.dt-r .r.pos{color:var(--gain)}.dt-r .r.neg{color:var(--loss)}
     .dt-ok{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;color:#fff;justify-self:end;background:var(--muted)}
     .dt-ok.y{background:var(--gain)}.dt-ok.n{background:var(--loss)}
-    .dt-man{font-size:9px;font-weight:800;background:var(--accent);color:var(--accent-ink);border-radius:5px;padding:1px 5px;margin-left:4px}
+        .dt-rw{display:flex;gap:14px;align-items:center;margin-top:12px}
+    .dt-ring{width:112px;height:112px;border-radius:50%;background:conic-gradient(var(--gain) 0 var(--p),var(--surface) var(--p) 360deg);display:grid;place-items:center;flex:none}
+    .dt-ring.miss{background:conic-gradient(var(--accent) 0 var(--p),var(--surface) var(--p) 360deg)}
+    .dt-ring>div{width:84px;height:84px;border-radius:50%;background:var(--pur-bg);display:grid;place-items:center;text-align:center;font-size:11px;color:var(--sub);font-weight:600;line-height:1.25}
+    .dt-ring b{display:block;font:700 20px/1.1 var(--display);color:var(--text)}
+    .dt-st{flex:1;min-width:0;display:grid;gap:7px}
+    .dt-st div{background:var(--surface);border-radius:11px;padding:7px 10px;font-size:11px;color:var(--muted);display:flex;justify-content:space-between;align-items:center;gap:6px;font-weight:600}
+    .dt-st b{font-size:13px;color:var(--text)}.dt-st b.pos{color:var(--gain)}.dt-st b.neg{color:var(--loss)}
     .dt-form{background:var(--raised);border-radius:14px;padding:12px;margin-bottom:10px}
     .dt-form .btns{margin-top:10px}
 
@@ -735,13 +742,13 @@
   </div>
 </div>
 
-<!-- Daily target -->
+<!-- Monthly target -->
 <div class="overlay" id="targetModal" hidden onclick="if(event.target===this)closeTarget()">
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="targetTitle">
     <div class="grab"></div>
     <div class="head-card dt-head">
-      <h2 class="sheet-title" id="targetTitle">Daily Target</h2>
-      <button class="dt-gear" id="dtGear" aria-label="Daily target settings" onclick="dtEdit()" data-ic="gear" data-size="18"></button>
+      <h2 class="sheet-title" id="targetTitle">Monthly Target</h2>
+      <button class="dt-gear" id="dtGear" aria-label="Monthly target settings" onclick="dtEdit()" data-ic="gear" data-size="18"></button>
     </div>
     <div id="targetBody"></div>
     <button class="btn ghost" style="width:100%;margin-top:18px" onclick="closeTarget()">Close</button>
@@ -958,7 +965,7 @@ let portfolio=[],alerts=[],priceCache={};
 // untouched in the cloud so nothing is lost: they are put back whenever the portfolio is saved.
 let parkedFutures=[];
 let usdt=[];   // USDT balance ledger: {id,type:'in'|'out',amt,date,note}
-let target=null,dtMode='';
+let target={rate:15},dtMode='';
 let history=[],histSyncBusy=false,lastHistSave=0,lastHistJson='[]';
 const isLeveraged=it=>it.posType==='short'||(it.buys||[]).some(b=>(b.leverage||1)>1.05);
 function splitPortfolio(list){
@@ -1198,8 +1205,8 @@ function listenCloud(userId){
     usdt=(Array.isArray(d.usdt)?d.usdt:[]).filter(x=>x&&(x.type==='in'||x.type==='out')&&x.amt>0&&typeof x.date==='string');
     history=(Array.isArray(d.history)?d.history:[]).filter(h=>h&&typeof h.d==='string'&&isFinite(h.v)&&isFinite(h.p)&&isFinite(h.i)).sort((a,b)=>a.d<b.d?-1:1);
     lastHistJson=JSON.stringify(history);
-    const tg=d.target;
-    target=tg&&tg.rate>0?{rate:+tg.rate,manual:(tg.manual&&typeof tg.manual==='object')?tg.manual:{}}:null;
+    const tg=d.mtarget;
+    target={rate:tg&&tg.rate>0?+tg.rate:15};
     render();renderAlertBadge();
     if(!$('targetModal').hidden)renderTarget();
     if(!$('usdtModal').hidden)renderUsdt();
@@ -1230,7 +1237,7 @@ onAuthStateChanged(auth,user=>{
   }else{
     currentUser=null;
     if(unsub){unsub();unsub=null;}
-    portfolio=[];parkedFutures=[];alerts=[];usdt=[];history=[];target=null;lastHistJson='[]';
+    portfolio=[];parkedFutures=[];alerts=[];usdt=[];history=[];target={rate:15};lastHistJson='[]';
     $('mainApp').hidden=true;
     $('loginScreen').hidden=false;
   }
@@ -1709,92 +1716,103 @@ window.openTrades=keep=>{
 window.closeTrades=()=>{$('tradesModal').hidden=true;};
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// Daily target
+// Monthly target
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// You set a start amount and a daily profit goal in %. Each day's goal is that % of the balance at
-// the start of the day. The actual profit of a day is the change in total profit between two daily
-// snapshots (Portfolio History), or a number you type for that day.
-function autoProfit(d){
-  const cur=history.find(h=>h.d===d);
-  if(!cur)return null;
-  const prev=history.find(h=>h.d===isoDay(Date.parse(d+'T00:00:00Z')-DAY));
-  if(prev)return cur.p-prev.p;
-  return history[0]&&history[0].d===d?cur.p:null;
+// The goal is a % (15 by default) of the balance at the start of each calendar month (UTC). The actual
+// profit of a month is the change in total profit between the last daily snapshot before the month
+// and the last one inside it (Portfolio History). Fees are included.
+const TARGET_DEFAULT=15;
+// Latest snapshot on or before a day
+function histOnOrBefore(d){let r=null;for(const h of history){if(h.d<=d)r=h;else break;}return r;}
+// Profit made from the day after `prevIso` up to `endIso`, or null when there is no data for it
+function profitBetween(prevIso,endIso){
+  const end=histOnOrBefore(endIso);
+  if(!end)return null;
+  const prev=histOnOrBefore(prevIso);
+  if(prev)return end.p-prev.p;
+  return history[0]&&history[0].d>prevIso?end.p:null;
 }
 // Start amount and start date come from your USDT balance: what you have put in, and the day you first added it
 function targetBase(){
   const u=usdtStats();
   return u.has&&u.net>0&&u.start?{start:u.net,since:u.start}:null;
 }
+const monthName=m=>new Date(m+'-01T00:00:00Z').toLocaleDateString('en-US',{month:'long',timeZone:'UTC'});
 function targetCalc(){
   const base=targetBase();
-  if(!target||!base)return null;
-  const today=isoDay(Date.now()),rows=[];
-  let bal=base.start;
-  for(let t=Date.parse(base.since+'T00:00:00Z');isoDay(t)<=today;t+=DAY){
-    const d=isoDay(t),goal=bal*target.rate/100,man=target.manual[d];
-    const a=man!=null&&isFinite(man)?+man:autoProfit(d);
+  if(!base)return null;
+  const todayIso=isoDay(Date.now()),curM=todayIso.slice(0,7),rows=[];
+  let bal=base.start,y=+base.since.slice(0,4),mo=+base.since.slice(5,7);
+  for(;;){
+    const m=y+'-'+String(mo).padStart(2,'0');
+    if(m>curM)break;
+    const first=m===base.since.slice(0,7)?base.since:m+'-01';
+    const total=new Date(Date.UTC(y,mo,0)).getUTCDate();
+    const endIso=m===curM?todayIso:m+'-'+String(total).padStart(2,'0');
+    const prevIso=isoDay(Date.parse(first+'T00:00:00Z')-DAY);
+    const goal=bal*target.rate/100,a=profitBetween(prevIso,endIso);
+    const cur=m===curM,day=+endIso.slice(8,10);
     if(a!=null)bal+=a;
-    rows.push({d,goal,a,bal,hit:a!=null&&a>=goal,man:man!=null&&isFinite(man)});
+    rows.push({m,name:monthName(m),y,goal,a,bal,hit:a!=null&&a>=goal,cur,day,total,left:cur?total-day:0,start:bal-(a||0)});
+    if(++mo>12){mo=1;y++;}
   }
-  const counted=rows.filter(r=>r.a!=null);
-  let k=rows.length-1;
-  if(k>=0&&rows[k].d===today&&!rows[k].hit)k--;
-  let streak=0;
-  for(;k>=0&&rows[k].hit;k--)streak++;
-  return{rows,streak,days:counted.length,hits:counted.filter(r=>r.hit).length,
-    actual:counted.reduce((a,r)=>a+r.a,0),goal:counted.reduce((a,r)=>a+r.goal,0),bal,today:rows[rows.length-1]};
+  const done=rows.filter(r=>!r.cur&&r.a!=null);
+  return{rows,months:done.length,hits:done.filter(r=>r.hit).length,
+    actual:rows.reduce((s,r)=>s+(r.a||0),0),goal:rows.filter(r=>r.a!=null).reduce((s,r)=>s+r.goal,0),bal,now:rows[rows.length-1],last:rows.length>1?rows[rows.length-2]:null};
 }
 const dtG=v=>useTaka()?cUSD(v):"$"+u2(Math.round(v*100)/100);
+// Numbers shown for the month in progress: how far along, what is left, and whether you are ahead of the even pace
+function monthStats(r){
+  const pct=r.a!=null&&r.goal>0?Math.max(0,Math.min(100,r.a/r.goal*100)):0;
+  const remain=Math.max(0,r.goal-(r.a||0));
+  const perDay=r.hit?null:remain/Math.max(1,r.left);
+  const pace=r.goal*r.day/r.total,diff=(r.a||0)-pace;
+  return{pct,remain,perDay,diff};
+}
 function targetHTML(){
   if(!portfolio.length)return'';
-  const head='<div class="cash-sec">Daily Target</div>';
+  const head='<div class="cash-sec">Monthly Target</div>';
   const base=targetBase();
   if(!base)return head+`<button class="dt-card empty" onclick="openUsdt()"><div class="dt-top"><b>Add Your USDT First</b><span>Add ›</span></div><div class="dt-ft" style="margin-top:8px"><span>Your start amount and date come from your USDT balance.</span></div></button>`;
-  if(!target)return head+`<button class="dt-card empty" onclick="openTarget()"><div class="dt-top"><b>Set Your Daily Target</b><span>Set ›</span></div><div class="dt-ft" style="margin-top:8px"><span>Track your daily profit goal against what you really earn.</span></div></button>`;
-  const c=targetCalc(),t=c&&c.today;
-  if(!t)return head+`<button class="dt-card" onclick="openTarget()"><div class="dt-top"><b>Starts ${dayLabel(base.since)}</b><span>Report ›</span></div><div class="dt-ft" style="margin-top:8px"><span>Goal ${target.rate}% a day on ${cUSD(base.start)}</span></div></button>`;
-  const pct=t.a!=null&&t.goal>0?Math.max(0,Math.min(100,t.a/t.goal*100)):0;
+  const c=targetCalc(),r=c&&c.now;
+  if(!r)return head+`<button class="dt-card" onclick="openTarget()"><div class="dt-top"><b>Starts ${dayLabel(base.since)}</b><span>Report ›</span></div><div class="dt-ft" style="margin-top:8px"><span>Goal ${target.rate}% a month on ${cUSD(base.start)}</span></div></button>`;
+  const s=monthStats(r),L=c.last&&c.last.a!=null?c.last:null;
+  const foot=r.a==null?`<span>Day ${r.day} of ${r.total}</span><span></span>`:
+    `<span class="sensitive">${s.diff>=0?'Ahead of pace by':'Behind pace by'} ${dtG(Math.abs(s.diff))}</span><span class="sensitive">${L?`${esc(L.name)}: ${L.hit?'✓':'✗'} ${cPnl(L.a)}`:`Day ${r.day} of ${r.total}`}</span>`;
   return head+`<button class="dt-card" onclick="openTarget()">
-    <div class="dt-top"><b>Today · ${dayLabel(t.d)}</b><span>Report ›</span></div>
-    <div class="dt-row"><b class="sensitive ${t.a!=null?sgnCls(t.a):''}">${t.a!=null?cPnl(t.a):'—'}</b><small class="sensitive">Goal ${dtG(t.goal)} · ${target.rate}%</small></div>
-    <div class="dt-bar"><i class="${t.hit?'':'miss'}" style="width:${pct}%"></i></div>
-    <div class="dt-ft"><span>Streak ${c.streak} ${c.streak===1?'day':'days'}</span><span>Hit ${c.hits} of ${c.days} days</span></div>
+    <div class="dt-top"><b>${r.name} Target</b><span>Report ›</span></div>
+    <div class="dt-rw"><div class="dt-ring ${r.hit?'':'miss'}" style="--p:${(s.pct*3.6).toFixed(1)}deg"><div><span><b>${Math.round(s.pct)}%</b><span class="sensitive">of ${dtG(r.goal)}</span></span></div></div>
+    <div class="dt-st"><div>Profit<b class="sensitive ${r.a!=null?sgnCls(r.a):''}">${r.a!=null?cPnl(r.a):'—'}</b></div><div>Remaining<b class="sensitive">${dtG(s.remain)}</b></div><div>Per day<b class="sensitive">${s.perDay==null?'—':dtG(s.perDay)}</b></div><div>Days left<b>${r.left}</b></div></div></div>
+    <div class="dt-ft">${foot}</div>
   </button>`;
 }
 function renderTarget(){
   const body=$('targetBody'),base=targetBase();
   $('dtGear').classList.toggle('on',dtMode==='edit');
   if(!base){
-    body.innerHTML=`<p class="note-box">Daily Target needs your USDT balance: your start amount and start date come from it.</p><button class="btn primary" style="width:100%" onclick="closeTarget();openUsdt()">Add USDT</button>`;
+    body.innerHTML=`<p class="note-box">Monthly Target needs your USDT balance: your start amount and start date come from it.</p><button class="btn primary" style="width:100%" onclick="closeTarget();openUsdt()">Add USDT</button>`;
     return;
   }
-  if(!target||dtMode==='edit'){
+  if(dtMode==='edit'){
     body.innerHTML=`<div class="dt-set" style="grid-template-columns:1fr 1fr"><div>Start Amount<b class="sensitive">${cUSD(base.start)}</b></div><div>Start Date<b>${dayLabel(base.since)}</b></div></div>
     <div class="dt-form">
-      <div class="field"><label class="label" for="dtRate">Daily Target (%)</label><input class="input" id="dtRate" type="number" inputmode="decimal" step="any" min="0" placeholder="0.5" value="${target?target.rate:''}"/><div class="hint">Your goal each day, as a percent of that day's starting balance.</div></div>
-      <div class="btns">${target?'<button class="btn ghost" onclick="dtCancel()">Cancel</button>':''}<button class="btn primary" onclick="dtSave()">Save</button></div>
+      <div class="field"><label class="label" for="dtRate">Monthly Target (%)</label><input class="input" id="dtRate" type="number" inputmode="decimal" step="any" min="0" placeholder="${TARGET_DEFAULT}" value="${target.rate}"/><div class="hint">Your goal each month, as a percent of the balance on the 1st of that month. About 0.5% a day is 15% a month.</div></div>
+      <div class="btns"><button class="btn ghost" onclick="dtCancel()">Cancel</button><button class="btn primary" onclick="dtSave()">Save</button></div>
     </div>`;
     return;
   }
-  const c=targetCalc();
-  const td=c.today;
-  const set=`<div class="dt-set" style="margin-bottom:12px"><div>Start<b class="sensitive">${cUSD(base.start)}</b></div><div>Target<b>${target.rate}% / day</b></div><div>Since<b>${dayLabel(base.since)}</b></div></div>`;
-  const today=td?`<div class="dt-today"><div class="a"><span>Today · ${dayLabel(td.d)}</span><span class="dt-tag ${td.a==null?'no':td.hit?'':'no'}">${td.a==null?'NO DATA':td.hit?'HIT ✓':'IN PROGRESS'}</span></div>
-    <div class="dt-row"><b class="sensitive ${td.a!=null?sgnCls(td.a):''}">${td.a!=null?cPnl(td.a):'—'}</b><small class="sensitive">Goal ${dtG(td.goal)}</small></div>
-    <div class="dt-bar"><i class="${td.hit?'':'miss'}" style="width:${td.a!=null&&td.goal>0?Math.max(0,Math.min(100,td.a/td.goal*100)):0}%"></i></div></div>`:'<p class="note-box">Your target starts on '+dayLabel(base.since)+'.</p>';
-  const sum=`<div class="dt-sum"><div>Hit Days<b>${c.hits} / ${c.days}</b></div><div>Actual<b class="sensitive ${sgnCls(c.actual)}">${cPnl(c.actual)}</b></div><div>Goal<b class="sensitive">${dtG(c.goal)}</b></div></div>`;
-  let form='';
-  if(dtMode&&dtMode!=='edit'){
-    const r=c.rows.find(x=>x.d===dtMode);
-    form=`<div class="dt-form"><div class="field"><label class="label" for="dtDay">Actual Profit for ${dayLabel(dtMode)} (USD)</label><input class="input" id="dtDay" type="number" inputmode="decimal" step="any" placeholder="e.g. 0.52" value="${r&&r.man?r.a:''}"/></div>
-      <div class="btns"><button class="btn ghost" onclick="dtCancel()">Cancel</button>${r&&r.man?'<button class="btn ghost" onclick="dtDayAuto()">Use Auto</button>':''}<button class="btn primary" onclick="dtDaySave()">Save</button></div></div>`;
-  }
-  const rows=c.rows.slice().reverse().map(r=>`<button class="dt-r" onclick="dtEditDay('${r.d}')"><span>${dayLabel(r.d)}${r.man?'<span class="dt-man">MANUAL</span>':''}</span><span class="r sensitive">${dtG(r.goal)}</span><span class="r sensitive ${r.a!=null?sgnCls(r.a):''}">${r.a!=null?cPnl(r.a):'—'}</span><span class="r sensitive">${dtG(r.bal)}</span><span class="dt-ok ${r.a==null?'':r.hit?'y':'n'}">${r.a==null?'–':r.hit?'✓':'✗'}</span></button>`).join('');
-  body.innerHTML=set+today+sum+form+`<div class="dt-tbl"><div class="dt-r h"><span>Day</span><span class="r">Goal</span><span class="r">Actual</span><span class="r">Balance</span><span></span></div>${rows}</div><p class="hint" style="text-align:center;margin-top:10px">Tap a day to type that day's profit yourself.</p>`;
+  const c=targetCalc(),r=c.now;
+  const set=`<div class="dt-set" style="margin-bottom:12px"><div>Start<b class="sensitive">${cUSD(base.start)}</b></div><div>Target<b>${target.rate}% / month</b></div><div>Since<b>${dayLabel(base.since)}</b></div></div>`;
+  const s=monthStats(r);
+  const cur=`<div class="dt-today"><div class="a"><span>${r.name} ${r.y} · Day ${r.day} of ${r.total}</span><span class="dt-tag ${r.a==null?'no':r.hit?'':'no'}">${r.a==null?'NO DATA':r.hit?'HIT ✓':'IN PROGRESS'}</span></div>
+    <div class="dt-row"><b class="sensitive ${r.a!=null?sgnCls(r.a):''}">${r.a!=null?cPnl(r.a):'—'}</b><small class="sensitive">Goal ${dtG(r.goal)} · ${Math.round(s.pct)}%</small></div>
+    <div class="dt-bar"><i class="${r.hit?'':'miss'}" style="width:${s.pct}%"></i></div></div>`;
+  const sum=`<div class="dt-sum"><div>Hit Months<b>${c.hits} / ${c.months}</b></div><div>Actual<b class="sensitive ${sgnCls(c.actual)}">${cPnl(c.actual)}</b></div><div>Goal<b class="sensitive">${dtG(c.goal)}</b></div></div>`;
+  const rows=c.rows.slice().reverse().map(x=>`<div class="dt-r"><span>${x.name} ${x.y}</span><span class="r sensitive">${dtG(x.goal)}</span><span class="r sensitive ${x.a!=null?sgnCls(x.a):''}">${x.a!=null?cPnl(x.a):'—'}</span><span class="r sensitive">${dtG(x.bal)}</span><span class="dt-ok ${x.a==null||x.cur&&!x.hit?'':x.hit?'y':'n'}">${x.a==null||x.cur&&!x.hit?'–':x.hit?'✓':'✗'}</span></div>`).join('');
+  body.innerHTML=set+cur+sum+`<div class="dt-tbl"><div class="dt-r h"><span>Month</span><span class="r">Goal</span><span class="r">Actual</span><span class="r">Balance</span><span></span></div>${rows}</div><p class="hint" style="text-align:center;margin-top:10px">A month's goal is ${target.rate}% of its starting balance. Profit includes fees.</p>`;
 }
 window.openTarget=()=>{
-  dtMode=target?'':'edit';
+  dtMode='';
   renderTarget();
   $('targetModal').hidden=false;
   syncHistory().then(()=>{if(!$('targetModal').hidden&&!dtMode)renderTarget();render();});
@@ -1802,24 +1820,17 @@ window.openTarget=()=>{
 window.closeTarget=()=>{$('targetModal').hidden=true;};
 window.dtEdit=()=>{dtMode='edit';renderTarget();};
 window.dtCancel=()=>{dtMode='';renderTarget();};
-window.dtEditDay=d=>{dtMode=d;renderTarget();setTimeout(()=>{const i=$('dtDay');if(i)i.focus();},50);};
 async function saveTarget(){
   if(!currentUser)return;
-  try{await setDoc(doc(db,'portfolios',currentUser.uid),{target},{merge:true});setSyncStatus('ok');}
+  try{await setDoc(doc(db,'portfolios',currentUser.uid),{mtarget:target},{merge:true});setSyncStatus('ok');}
   catch(e){console.error(e);showToast("Couldn't save to the cloud. Check your connection.",'error');}
 }
 window.dtSave=()=>{
   const rate=parseFloat($('dtRate').value);
-  if(!(rate>0)||rate>100){showToast('Enter a daily target between 0 and 100 percent.','warning',3500);return;}
-  target={rate,manual:target?target.manual:{}};
+  if(!(rate>0)||rate>1000){showToast('Enter a monthly target above 0 percent.','warning',3500);return;}
+  target={rate};
   dtMode='';saveTarget();renderTarget();render();
 };
-window.dtDaySave=()=>{
-  const v=parseFloat($('dtDay').value);
-  if(!isFinite(v)){showToast('Enter the profit for this day. A loss is a negative number.','warning',3500);return;}
-  target.manual[dtMode]=v;dtMode='';saveTarget();renderTarget();render();
-};
-window.dtDayAuto=()=>{delete target.manual[dtMode];dtMode='';saveTarget();renderTarget();render();};
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // USDT balance
