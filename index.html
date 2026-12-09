@@ -1093,20 +1093,16 @@ const cPrice=v=>v==null||isNaN(v)?'—':useTaka()?(v===0?'৳0.00':fTaka(v*curRa
 const cPnl=v=>v==null||isNaN(v)?'—':(v>0?'+':'')+cPrice(v);
 const fPct=v=>v==null||isNaN(v)?'—':v.toFixed(2)+'%';
 const fPctS=v=>v==null||isNaN(v)?'—':(v>0?'+':'')+v.toFixed(2)+'%';
+// Quantities: always at least two decimals; if the value has more, show as many as it really has (up to 8).
+// 720 -> 720.00, 720.5 -> 720.50, 0.0123 -> 0.0123, 1200 -> 1.20K, 2500000 -> 2.50M
 function fNum(v){
   if(v==null||isNaN(v))return'—';
-  if(v>=1e6)return(v/1e6).toFixed(2)+'M';
-  if(v>=1e3)return(v/1e3).toFixed(2)+'K';
-  if(v>=1||v===0)return v.toFixed(2);
-  return v.toFixed(8).replace(/0+$/,'');
+  const a=Math.abs(v),u=a>=1e6?'M':a>=1e3?'K':'',x=u==='M'?v/1e6:u==='K'?v/1e3:v;
+  const t=Number(x).toFixed(8).replace(/0+$/,'');
+  const[int,dec='']=t.split('.');
+  return int+'.'+dec.padEnd(2,'0')+u;
 }
-function fNumFull(v){
-  if(v==null||isNaN(v))return'—';
-  if(v>=1e6)return(v/1e6).toFixed(3)+'M';
-  if(v>=1e3)return(v/1e3).toFixed(3)+'K';
-  if(v>=1)return v.toFixed(4);
-  return v.toFixed(8);
-}
+const fNumFull=fNum;
 const sgnCls=v=>v>0?'pos':v<0?'neg':'flat';
 
 const PAL=['#6AA6FF','#F7931A','#34D399','#E879F9','#FACC15','#22D3EE','#FB7185','#A3E635','#C084FC','#2DD4BF'];
@@ -1840,9 +1836,9 @@ function usdtStats(){
 }
 function cashHTML(){
   const u=usdtStats();
-  if(!u.has)return`<div class="cash-sec">Cash</div><button class="coin cash empty-cash" onclick="openUsdt()"><span class="cash-ic">₮</span><span class="coin-id"><span class="coin-name">USDT</span><span class="coin-meta">Not added yet</span></span><span class="cash-add">+ Add</span><span></span></button>`;
+  if(!u.has)return`<div class="cash-sec">Cash Deposit</div><button class="coin cash empty-cash" onclick="openUsdt()"><span class="cash-ic">₮</span><span class="coin-id"><span class="coin-name">USDT</span><span class="coin-meta">Not added yet</span></span><span class="cash-add">+ Add</span><span></span></button>`;
   const neg=u.remaining<0;
-  return`<div class="cash-sec">Cash</div><button class="coin cash" onclick="openUsdt()"><span class="cash-ic">₮</span><span class="coin-id"><span class="coin-name">USDT</span><span class="coin-meta">${neg?'Short By':'Remaining'}</span></span><span class="coin-num"><span class="coin-val sensitive ${neg?'neg':''}">${u2(Math.abs(u.remaining))}</span><span class="coin-meta sensitive">${neg?'USDT':'≈ $'+u2(u.remaining)}</span></span><span class="tm-chev" style="transform:rotate(-90deg)">${ic('chevron',14)}</span></button>`;
+  return`<div class="cash-sec">Cash Deposit</div><button class="coin cash" onclick="openUsdt()"><span class="cash-ic">₮</span><span class="coin-id"><span class="coin-name">USDT</span><span class="coin-meta">${neg?'Short By':'Remaining'}</span></span><span class="coin-num"><span class="coin-val sensitive ${neg?'neg':''}">${u2(Math.abs(u.remaining))}</span><span class="coin-meta sensitive">${neg?'USDT':'≈ $'+u2(u.remaining)}</span></span><span class="tm-chev" style="transform:rotate(-90deg)">${ic('chevron',14)}</span></button>`;
 }
 window.openUsdt=()=>{
   $('usdtDate').value=todayISO();$('usdtAmt').value='';$('usdtNote').value='';$('usdtFormHint').textContent='';
@@ -2112,8 +2108,6 @@ function render(){
   $('groups').innerHTML=html+cashHTML()+targetHTML();
 }
 
-// A quantity without needless zeros after the point: 720.00 -> 720, 1.20K -> 1.2K
-const qtyTrim=v=>fNum(v).replace(/(\.\d*?)0+(?=[A-Za-z]|$)/,'$1').replace(/\.(?=[A-Za-z]|$)/,'');
 function coinHTML(item,idx){
   const pc=priceCache[item.coinId]||{};
   const p=pc.usd,priceLoaded=p!=null;
@@ -2161,7 +2155,7 @@ function coinHTML(item,idx){
     const card=`<div class="lotcard">
       <div class="lot-h"><span class="t">Buy #${bi+1}${b.date?' · '+dayLabel(b.date):''}</span>${lot&&bPnl!==null?`<span class="${sgnCls(bPnl)} sensitive">${fPctS(bPnl)}</span>`:lot?'':'<span class="pos">Sold ✓</span>'}${btns}</div>
       <div class="lot-bar"><i style="width:${pct}%"></i></div>
-      <div class="lot-s"><span class="sensitive">${qtyTrim(held)}${held<b.qty-EPS?' of '+qtyTrim(b.qty):''} ${esc((item.symbol||'').toUpperCase())}</span><span class="sensitive">${b.price>0?'@ '+cUSD(b.price):'No buy price'}</span></div>
+      <div class="lot-s"><span class="sensitive">${fNum(held)}${held<b.qty-EPS?' of '+fNum(b.qty):''} ${esc((item.symbol||'').toUpperCase())}</span><span class="sensitive">${b.price>0?'@ '+cUSD(b.price):'No buy price'}</span></div>
       <div class="lot-s" style="margin-top:4px"><span>${b.note?esc(b.note):''}</span>${p>0&&held>0?`<span class="sensitive">Total ${cPrice(p*held)}</span>`:''}</div>
       ${mine.map(lotSale).join('')}
     </div>`;
