@@ -336,6 +336,10 @@
     .dt-st b{font-size:13px;color:var(--text)}.dt-st b.pos{color:var(--gain)}.dt-st b.neg{color:var(--loss)}
     .dt-form{background:var(--raised);border-radius:14px;padding:12px;margin-bottom:10px}
     .dt-form .btns{margin-top:10px}
+    .dt-line{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .dt-line .label{margin:0;font-size:14px;color:var(--text)}
+    .dt-line .input{width:110px;height:44px;text-align:right;background:var(--surface);border-color:var(--line);font-weight:700}
+    .dt-line+.hint{margin-top:10px}
 
     /* ───────── Allocation ───────── */
     .alloc{margin:20px 20px 0}
@@ -1787,7 +1791,8 @@ function renderTarget(){
   if(dtMode==='edit'){
     body.innerHTML=`<div class="dt-set" style="grid-template-columns:1fr 1fr"><div>Start Amount<b class="sensitive">${cUSD(base.start)}</b></div><div>Start Date<b>${dayLabel(base.since)}</b></div></div>
     <div class="dt-form">
-      <div class="field"><label class="label" for="dtRate">Monthly Target (%)</label><input class="input" id="dtRate" type="number" inputmode="decimal" step="any" min="0" placeholder="${TARGET_DEFAULT}" value="${target.rate}"/><div class="hint">Your goal each month, as a percent of the balance on the 1st of that month. About 0.5% a day is 15% a month.</div></div>
+      <div class="dt-line"><label class="label" for="dtRate">Monthly Target (%)</label><input class="input" id="dtRate" type="number" inputmode="decimal" step="any" min="0" placeholder="${TARGET_DEFAULT}" value="${target.rate}"/></div>
+      <div class="hint">Your goal each month, as a percent of the balance on the 1st of that month. About 0.5% a day is 15% a month.</div>
       <div class="btns"><button class="btn ghost" onclick="dtCancel()">Cancel</button><button class="btn primary" onclick="dtSave()">Save</button></div>
     </div>`;
     return;
