@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cryptotrack-v58';
+const CACHE_NAME = 'cryptotrack-v60';
 const urlsToCache = [
   './',
   './index.html',

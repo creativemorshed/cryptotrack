@@ -150,7 +150,6 @@
     .v{font-weight:700;font-size:15px}
     .setting{margin-top:14px}
     .setting .k{display:block;margin-bottom:6px}
-    #rateNote{margin:8px 0 0}
     .fee-row{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--surface);border-radius:var(--r-md);box-shadow:0 0 0 1px var(--line),0 4px 14px -8px rgba(15,23,42,.25);padding:10px 10px 10px 12px}
     .fee-l{display:flex;align-items:center;gap:8px;min-width:0}
     .fee-ic{width:26px;height:26px;border-radius:8px;background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--text);display:grid;place-items:center;font-size:14px;font-weight:800;flex-shrink:0}
@@ -334,6 +333,8 @@
     .dt-st{flex:1;min-width:0;display:grid;gap:7px}
     .dt-st div{background:var(--surface);border-radius:11px;padding:7px 10px;font-size:11px;color:var(--muted);display:flex;justify-content:space-between;align-items:center;gap:6px;font-weight:600}
     .dt-st b{font-size:13px;color:var(--text)}.dt-st b.pos{color:var(--gain)}.dt-st b.neg{color:var(--loss)}
+    .menu-links{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 12px}
+    .menu-links .btn{width:100%}
     .dt-form{background:var(--raised);border-radius:14px;padding:12px;margin-bottom:10px}
     .dt-form .btns{margin-top:10px}
     .dt-line{display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -593,14 +594,10 @@
             <button class="seg-btn" data-pref="system">Auto</button>
           </div>
         </div>
-        <div class="setting">
-          <span class="k">Show Amounts in</span>
-          <div class="seg" id="curSeg">
-            <button class="seg-btn" data-cur="USD">USD</button>
-            <button class="seg-btn" data-cur="BDT">BDT (৳)</button>
-          </div>
+        <div class="menu-links">
+          <button class="btn ghost" onclick="closeUserMenu();openTrades()">Trades</button>
+          <button class="btn ghost" onclick="closeUserMenu();openHist()">History</button>
         </div>
-        <p class="note-box" id="rateNote" hidden></p>
         <div class="setting fee-row week-row">
           <label class="fee-t" for="weekSel">Week Starts On</label>
           <select class="wk-sel" id="weekSel">
@@ -1078,21 +1075,9 @@ function fPrice(v){
   return s+'$'+a.toFixed(2);
 }
 const fPnl=v=>v==null||isNaN(v)?'—':(v>0?'+':'')+fPrice(v);
-// ── Display currency. Prices and amounts you type are always in USD; BDT only changes how
-// balances and profit are shown on the main screen, using a market rate or your own rate.
-let cur=store.get('ct-cur','USD');if(cur!=='USD'&&cur!=='BDT')cur='USD';
-let autoRate=null;try{autoRate=JSON.parse(store.get('ct-rate-auto','null'));}catch{}
-const curRate=()=>cur==='USD'?1:(autoRate&&autoRate.v>0?autoRate.v:null);   // BDT always uses the live market rate
-function fTaka(v){
-  const a=Math.abs(v),s=v<0?'-':'';
-  if(a>=1000)return s+'৳'+Math.round(a).toLocaleString('en-IN');
-  if(a>=1)return s+'৳'+a.toFixed(2);
-  return s+'৳'+a.toFixed(4);
-}
-// Converted versions used on the main screen
-const useTaka=()=>cur==='BDT'&&curRate()>0;
-const cUSD=v=>v==null||isNaN(v)?'—':useTaka()?(v===0?'৳0.00':fTaka(v*curRate())):fUSD(v);
-const cPrice=v=>v==null||isNaN(v)?'—':useTaka()?(v===0?'৳0.00':fTaka(v*curRate())):fPrice(v);
+// Amounts are always shown in USD
+const cUSD=v=>v==null||isNaN(v)?'—':fUSD(v);
+const cPrice=v=>v==null||isNaN(v)?'—':fPrice(v);
 const cPnl=v=>v==null||isNaN(v)?'—':(v>0?'+':'')+cPrice(v);
 const fPct=v=>v==null||isNaN(v)?'—':v.toFixed(2)+'%';
 const fPctS=v=>v==null||isNaN(v)?'—':(v>0?'+':'')+v.toFixed(2)+'%';
@@ -1301,19 +1286,7 @@ async function fetchWithRetry(url,attempt=0){
   }
 }
 
-async function ensureRate(){
-  if(cur!=='BDT')return;
-  if(autoRate&&Date.now()-autoRate.t<30*60e3)return;
-  try{
-    const j=await fetchWithRetry('https://api.coingecko.com/api/v3/simple/price?ids=tether&vs_currencies=bdt');
-    const v=j?.tether?.bdt;
-    if(!(v>0))throw new Error('No BDT rate');
-    autoRate={v,t:Date.now()};store.set('ct-rate-auto',JSON.stringify(autoRate));
-  }catch(e){console.error(e);if(!autoRate)showToast("Couldn't get the BDT rate. Showing USD for now, or set your own rate in the menu.",'warning',6000);}
-  syncCurControls();render();
-}
 async function doRefresh(manual){
-  ensureRate();
   const ids=openIds();
   if(!ids.length)return;
   if(refreshing){pendingRefresh=true;return;}
@@ -1755,7 +1728,7 @@ function targetCalc(){
   return{rows,months:done.length,hits:done.filter(r=>r.hit).length,
     actual:rows.reduce((s,r)=>s+(r.a||0),0),goal:rows.filter(r=>r.a!=null).reduce((s,r)=>s+r.goal,0),bal,now:rows[rows.length-1],last:rows.length>1?rows[rows.length-2]:null};
 }
-const dtG=v=>useTaka()?cUSD(v):"$"+u2(Math.round(v*100)/100);
+const dtG=v=>"$"+u2(Math.round(v*100)/100);
 // Numbers shown for the month in progress: how far along, what is left, and whether you are ahead of the even pace
 function monthStats(r){
   const pct=r.a!=null&&r.goal>0?Math.max(0,Math.min(100,r.a/r.goal*100)):0;
@@ -1958,18 +1931,6 @@ function fitHeroValue(){
   let size=48;el.style.fontSize=size+'px';
   while(el.scrollWidth>el.clientWidth&&size>24){size-=2;el.style.fontSize=size+'px';}
 }
-function syncCurControls(){
-  document.querySelectorAll('#curSeg .seg-btn').forEach(b=>b.classList.toggle('on',b.dataset.cur===cur));
-  const note=$('rateNote');
-  note.hidden=cur!=='BDT';
-  note.textContent=autoRate?`Live market rate: ৳${autoRate.v.toFixed(2)} per $1`:'Loading the live market rate…';
-}
-$('curSeg').addEventListener('click',e=>{
-  const b=e.target.closest('.seg-btn');if(!b||b.dataset.cur===cur)return;
-  cur=b.dataset.cur;store.set('ct-cur',cur);
-  syncCurControls();render();ensureRate();
-});
-syncCurControls();
 $('weekSel').value=String(weekDay());
 $('weekSel').addEventListener('change',e=>{store.set('ct-week-start',e.target.value);render();});
 let resizeTO=null;
