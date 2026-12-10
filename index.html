@@ -323,6 +323,10 @@
     .dt-r{display:grid;grid-template-columns:minmax(118px,1.7fr) 1fr 1fr 1fr 26px;gap:4px;width:100%;padding:10px 12px;font-size:12.5px;align-items:center;border-top:1px solid var(--line);text-align:left}
     .dt-r.h{background:var(--raised);font-size:10.5px;color:var(--muted);text-transform:uppercase;font-weight:700;border:0}
     .dt-r>span:first-child{white-space:nowrap}.dt-r .r{text-align:right}.dt-r .r.pos{color:var(--gain)}.dt-r .r.neg{color:var(--loss)}
+    .dt-r.dt-y{background:var(--raised);font-weight:800;font-size:13px}
+    .dt-r.dt-m.off{color:var(--muted)}
+    .dt-chev{display:inline-block;width:14px;margin-right:4px;color:var(--muted);transition:transform .15s}.dt-chev.o{transform:rotate(90deg)}
+    .dt-trades{padding:2px 14px 6px 30px;background:var(--surface);border-top:1px solid var(--line)}
     .dt-ok{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;color:#fff;justify-self:end;background:var(--muted)}
     .dt-ok.y{background:var(--gain)}.dt-ok.n{background:var(--loss)}
         .dt-rw{display:flex;gap:14px;align-items:center;margin-top:12px}
@@ -957,7 +961,7 @@ let portfolio=[],alerts=[],priceCache={};
 // untouched in the cloud so nothing is lost: they are put back whenever the portfolio is saved.
 let parkedFutures=[];
 let usdt=[];   // USDT balance ledger: {id,type:'in'|'out',amt,date,note}
-let target={rate:15},dtMode='';
+let target={rate:15},dtMode='',dtOpenY={},dtOpenM={};
 let history=[],histSyncBusy=false,lastHistSave=0,lastHistJson='[]';
 const isLeveraged=it=>it.posType==='short'||(it.buys||[]).some(b=>(b.leverage||1)>1.05);
 function splitPortfolio(list){
@@ -1766,15 +1770,35 @@ function renderTarget(){
     <div class="dt-row"><b class="sensitive ${r.a!=null?sgnCls(r.a):''}">${r.a!=null?cPnl(r.a):'—'}</b><small class="sensitive">Goal ${dtG(r.goal)} · ${Math.round(s.pct)}%</small></div>
     <div class="dt-bar"><i class="${r.hit?'':'miss'}" style="width:${s.pct}%"></i></div></div>`;
   const sum=`<div class="dt-sum"><div>Hit Months<b>${c.hits} / ${c.months}</b></div><div>Actual<b class="sensitive ${sgnCls(c.actual)}">${cPnl(c.actual)}</b></div><div>Goal<b class="sensitive">${dtG(c.goal)}</b></div></div>`;
-  const rows=c.rows.slice().reverse().map(x=>`<div class="dt-r"><span>${x.name} ${x.y}</span><span class="r sensitive">${dtG(x.goal)}</span><span class="r sensitive ${x.a!=null?sgnCls(x.a):''}">${x.a!=null?cPnl(x.a):'—'}</span><span class="r sensitive">${dtG(x.bal)}</span><span class="dt-ok ${x.a==null||x.cur&&!x.hit?'':x.hit?'y':'n'}">${x.a==null||x.cur&&!x.hit?'–':x.hit?'✓':'✗'}</span></div>`).join('');
-  body.innerHTML=set+cur+sum+`<div class="dt-tbl"><div class="dt-r h"><span>Month</span><span class="r">Goal</span><span class="r">Actual</span><span class="r">Balance</span><span></span></div>${rows}</div><p class="hint" style="text-align:center;margin-top:10px">A month's goal is ${target.rate}% of its starting balance. Only sold coins count (realized profit, fees included).</p>`;
+  const sold={};tradeMonths().forEach(g=>{sold[g.m]=g;});
+  const byM={};c.rows.forEach(x=>{byM[x.m]=x;});
+  const MN=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const ok=x=>`<span class="dt-ok ${x&&!x.cur?(x.hit?'y':'n'):''}">${x&&!x.cur?(x.hit?'✓':'✗'):'–'}</span>`;
+  const chev=o=>`<span class="dt-chev ${o?'o':''}">›</span>`;
+  const trade=r=>`<div class="tl-t"><span class="a1">${esc(r.symbol)}</span><span class="b1 sensitive ${sgnCls(r.real)}">${cPnl(r.real)}</span><span class="a2 sensitive">${dayLabel(r.date)} · ${fNum(r.qty)} · ${r.buyPx>0?'Buy':'Avg Buy'} @ ${cUSD(r.buyPx>0?r.buyPx:r.avgPx)} → Sell @ ${cUSD(r.price)}</span><span class="b2 sensitive ${sgnCls(r.real)}">${r.pct!=null?fPctS(r.pct):''}</span></div>`;
+  const years=[];for(let y=c.rows[0].y;y<=new Date().getUTCFullYear();y++)years.push(y);
+  const tbl=years.reverse().map(y=>{
+    const rs=c.rows.filter(x=>x.y===y),yo=!!dtOpenY[y];
+    const goal=rs.reduce((s,x)=>s+x.goal,0),act=rs.reduce((s,x)=>s+(x.a||0),0),end=rs.length?rs[rs.length-1].bal:null;
+    let h=`<button class="dt-r dt-y" onclick="dtToggleY(${y})"><span>${chev(yo)}${y}</span><span class="r sensitive">${dtG(goal)}</span><span class="r sensitive ${sgnCls(act)}">${cPnl(act)}</span><span class="r sensitive">${end!=null?dtG(end):'—'}</span><span></span></button>`;
+    if(yo)for(let i=0;i<12;i++){
+      const m=y+'-'+String(i+1).padStart(2,'0'),x=byM[m],g=sold[m],mo=!!dtOpenM[m];
+      const inner=`<span>${g?chev(mo):'<span class="dt-chev" style="visibility:hidden">›</span>'}${MN[i]}</span><span class="r sensitive">${x?dtG(x.goal):'—'}</span><span class="r sensitive ${x?sgnCls(x.a):''}">${x?cPnl(x.a):'—'}</span><span class="r sensitive">${x?dtG(x.bal):'—'}</span>${ok(x)}`;
+      h+=g?`<button class="dt-r dt-m" onclick="dtToggleM('${m}')">${inner}</button>`:`<div class="dt-r dt-m off">${inner}</div>`;
+      if(g&&mo)h+=`<div class="dt-trades">${g.rows.slice().sort((p,q)=>p.date<q.date?1:-1).map(trade).join('')}</div>`;
+    }
+    return h;
+  }).join('');
+  body.innerHTML=set+cur+sum+`<div class="dt-tbl"><div class="dt-r h"><span>Year / Month</span><span class="r">Goal</span><span class="r">Actual</span><span class="r">Balance</span><span></span></div>${tbl}</div><p class="hint" style="text-align:center;margin-top:10px">A month's goal is ${target.rate}% of its starting balance. Only sold coins count (realized profit, fees included). Tap a year, then a month, to see its trades.</p>`;
 }
 window.openTarget=()=>{
-  dtMode='';
+  dtMode='';dtOpenY={};dtOpenM={};   // every year and month starts closed
   renderTarget();
   $('targetModal').hidden=false;
 };
 window.closeTarget=()=>{$('targetModal').hidden=true;};
+window.dtToggleY=y=>{dtOpenY[y]=!dtOpenY[y];renderTarget();};
+window.dtToggleM=m=>{dtOpenM[m]=!dtOpenM[m];renderTarget();};
 window.dtEdit=()=>{dtMode='edit';renderTarget();};
 window.dtCancel=()=>{dtMode='';renderTarget();};
 async function saveTarget(){
