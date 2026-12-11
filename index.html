@@ -240,24 +240,27 @@
     .tm-v.pos{color:var(--gain)}.tm-v.neg{color:var(--loss)}
     .tm-chev{transition:transform .2s;color:var(--muted)}
     .tm.open .tm-chev{transform:rotate(180deg)}
+    .dg{padding:2px 0}
+    .dg-d{margin-bottom:6px}
+    .dg-h{display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:13.5px;margin:12px 0 8px}
+    .dg-chip{font-size:11.5px;padding:2px 9px;border-radius:9px;background:var(--surface)}
+    .dg-chip.pos{background:var(--gain-bg,rgba(14,143,91,.14));color:var(--gain)}.dg-chip.neg{background:var(--loss-bg,rgba(214,54,75,.14));color:var(--loss)}
+    .dg-c{background:var(--raised);border-radius:16px;padding:12px 14px;margin-bottom:8px;border-left:5px solid var(--gain)}
+    .dg-c.neg{border-left-color:var(--loss)}
+    .dg-top{display:flex;justify-content:space-between;align-items:baseline}.dg-top b{font-size:15px}.dg-top span{font-weight:800;font-size:15px}.dg-top small{font-size:11px}
+    .dg-top .pos{color:var(--gain)}.dg-top .neg{color:var(--loss)}
+    .dg-q{font-size:11.5px;color:var(--muted);font-weight:600;margin-top:1px}
+    .dg-trk{position:relative;height:6px;border-radius:3px;background:var(--gain);margin:16px 7px 8px}.dg-c.neg .dg-trk{background:var(--loss)}
+    .dg-trk u{position:absolute;top:-4px;width:14px;height:14px;border-radius:50%;box-sizing:border-box}
+    .dg-trk .a{left:-7px;background:var(--raised);border:3px solid var(--text)}
+    .dg-trk .b{right:-7px;background:var(--gain);border:3px solid var(--gain)}.dg-c.neg .dg-trk .b{background:var(--loss);border-color:var(--loss)}
+    .dg-px{display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--text)}
+    .dg-px small{display:block;font-size:10px;color:var(--muted);font-weight:600;letter-spacing:.04em}.dg-px span:last-child{text-align:right}
     .tm-body{padding:0 14px 8px}
     .tm.sub{background:var(--surface);margin:8px 0 0}.tm.sub .tm-head{padding:11px 12px}.tm.sub.off{opacity:.55}
     .tm.sub .dt-bar{background:var(--raised);margin-bottom:16px}
     .tm-s .pos{color:var(--gain);font-weight:700}.tm-s .neg{color:var(--loss);font-weight:700}
     .mt-line{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);margin:6px 0 8px}.mt-line b{color:var(--text)}.mt-line b.pos{color:var(--gain)}.mt-line b.neg{color:var(--loss)}
-    .tl{position:relative;padding:4px 0 2px 22px}
-    .tl:before{content:"";position:absolute;left:5px;top:12px;bottom:10px;width:2px;background:var(--line);border-radius:2px}
-    .tl-d{position:relative;margin-bottom:14px}
-    .tl-d:before{content:"";position:absolute;left:-22px;top:3px;width:12px;height:12px;border-radius:50%;background:var(--raised);border:3px solid var(--gain)}
-    .tl-d.l:before{border-color:var(--loss)}
-    .tl-h{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:14px;margin-bottom:2px}
-    .tl-h b.pos{color:var(--gain)}.tl-h b.neg{color:var(--loss)}
-    .tl-t{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 10px;width:100%;text-align:left;padding:7px 0;font-size:13px;color:var(--sub)}
-    .tl-t .a1{font-weight:700;font-size:14px;color:var(--text)}
-    .tl-t .b1{font-weight:700;font-size:14px;text-align:right}
-    .tl-t .a2,.tl-t .b2{font-size:12px;color:var(--muted)}
-    .tl-t .b2{text-align:right;font-weight:600}
-    .tl-t .pos{color:var(--gain)}.tl-t .neg{color:var(--loss)}
     .tm-sum{margin:14px 0 6px}
     .tm-st{font-size:13px;font-weight:700;margin:0 2px 8px}
     .sm-card{background:var(--surface);border-radius:14px;padding:16px;box-shadow:0 0 0 1px var(--line)}
@@ -1633,13 +1636,16 @@ function tradeMonths(){
 function dayGroups(g){
   const days={};
   g.rows.forEach(r=>(days[r.date]=days[r.date]||[]).push(r));
-  return`<div class="tl">`+Object.keys(days).sort().reverse().map(d=>{
+  return`<div class="dg">`+Object.keys(days).sort().reverse().map(d=>{
     const rs=days[d],tot=rs.reduce((a,r)=>a+r.real,0);
-    return`<div class="tl-d${tot<0?' l':''}"><div class="tl-h"><span>${dayLabel(d)}</span><b class="sensitive ${sgnCls(tot)}">${cPnl(tot)}</b></div>${rs.map(r=>`
-      <div class="tl-t">
-        <span class="a1">${esc(r.symbol)}</span><span class="b1 sensitive ${sgnCls(r.real)}">${cPnl(r.real)}</span>
-        <span class="a2 sensitive">${fNum(r.qty)} · ${r.buyPx>0?'Buy':'Avg Buy'} @ ${cUSD(r.buyPx>0?r.buyPx:r.avgPx)} → Sell @ ${cUSD(r.price)}</span><span class="b2 sensitive ${sgnCls(r.real)}">${r.pct!=null?fPctS(r.pct):''}</span>
-      </div>`).join('')}</div>`;
+    return`<div class="dg-d"><div class="dg-h"><span>${dayLabel(d)}</span><b class="dg-chip sensitive ${tot<0?'neg':'pos'}">${cPnl(tot)}</b></div>${rs.map(r=>{
+      const c=r.real<0?'neg':'pos',buy=r.buyPx>0?r.buyPx:r.avgPx;
+      return`<div class="dg-c ${c}">
+        <div class="dg-top"><b>${esc(r.symbol)}</b><span class="sensitive ${c}">${cPnl(r.real)}${r.pct!=null?` <small>${fPctS(r.pct)}</small>`:''}</span></div>
+        <div class="dg-q sensitive">${fNum(r.qty)} ${esc(r.symbol)}</div>
+        <div class="dg-trk"><i></i><u class="a"></u><u class="b"></u></div>
+        <div class="dg-px sensitive"><span><small>${r.buyPx>0?'BUY':'AVG BUY'}</small>${cUSD(buy)}</span><span><small>SELL</small>${cUSD(r.price)}</span></div>
+      </div>`;}).join('')}</div>`;
   }).join('')+`</div>`;
 }
 // Month summary goes at the end of the month.
