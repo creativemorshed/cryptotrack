@@ -1687,19 +1687,9 @@ window.closeTrades=()=>{$('tradesModal').hidden=true;};
 // Monthly target
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // The goal is a % (15 by default) of the balance at the start of each calendar month (UTC). The actual
-// profit of a month is the change in total profit between the last daily snapshot before the month
-// and the last one inside it (Portfolio History). Fees are included.
+// profit of a month is only what was realized: the profit of the sells dated in that month (the same
+// numbers as Trades), fees included. Open coins and their price moves do not count until sold.
 const TARGET_DEFAULT=15;
-// Latest snapshot on or before a day
-function histOnOrBefore(d){let r=null;for(const h of history){if(h.d<=d)r=h;else break;}return r;}
-// Profit made from the day after `prevIso` up to `endIso`, or null when there is no data for it
-function profitBetween(prevIso,endIso){
-  const end=histOnOrBefore(endIso);
-  if(!end)return null;
-  const prev=histOnOrBefore(prevIso);
-  if(prev)return end.p-prev.p;
-  return history[0]&&history[0].d>prevIso?end.p:null;
-}
 // Start amount and start date come from your USDT balance: what you have put in, and the day you first added it
 function targetBase(){
   const u=usdtStats();
@@ -1709,16 +1699,15 @@ const monthName=m=>new Date(m+'-01T00:00:00Z').toLocaleDateString('en-US',{month
 function targetCalc(){
   const base=targetBase();
   if(!base)return null;
-  const todayIso=isoDay(Date.now()),curM=todayIso.slice(0,7),rows=[];
+  const todayIso=isoDay(Date.now()),curM=todayIso.slice(0,7),rows=[],sold={};
+  tradeMonths().forEach(g=>{sold[g.m]=g.total;});
   let bal=base.start,y=+base.since.slice(0,4),mo=+base.since.slice(5,7);
   for(;;){
     const m=y+'-'+String(mo).padStart(2,'0');
     if(m>curM)break;
-    const first=m===base.since.slice(0,7)?base.since:m+'-01';
     const total=new Date(Date.UTC(y,mo,0)).getUTCDate();
     const endIso=m===curM?todayIso:m+'-'+String(total).padStart(2,'0');
-    const prevIso=isoDay(Date.parse(first+'T00:00:00Z')-DAY);
-    const goal=bal*target.rate/100,a=profitBetween(prevIso,endIso);
+    const goal=bal*target.rate/100,a=sold[m]||0;
     const cur=m===curM,day=+endIso.slice(8,10);
     if(a!=null)bal+=a;
     rows.push({m,name:monthName(m),y,goal,a,bal,hit:a!=null&&a>=goal,cur,day,total,left:cur?total-day:0,start:bal-(a||0)});
@@ -1750,7 +1739,7 @@ function targetHTML(){
   return head+`<button class="dt-card" onclick="openTarget()">
     <div class="dt-top"><b>${r.name} Target</b></div>
     <div class="dt-rw"><div class="dt-ring ${r.hit?'':'miss'}" style="--p:${(s.pct*3.6).toFixed(1)}deg"><div><span><b>${Math.round(s.pct)}%</b><span class="sensitive">of ${dtG(r.goal)}</span></span></div></div>
-    <div class="dt-st"><div>Profit<b class="sensitive ${r.a!=null?sgnCls(r.a):''}">${r.a!=null?cPnl(r.a):'—'}</b></div><div>Remaining<b class="sensitive">${dtG(s.remain)}</b></div><div>Per day<b class="sensitive">${s.perDay==null?'—':dtG(s.perDay)}</b></div><div>Days left<b>${r.left}</b></div></div></div>
+    <div class="dt-st"><div>Realized<b class="sensitive ${r.a!=null?sgnCls(r.a):''}">${r.a!=null?cPnl(r.a):'—'}</b></div><div>Remaining<b class="sensitive">${dtG(s.remain)}</b></div><div>Per day<b class="sensitive">${s.perDay==null?'—':dtG(s.perDay)}</b></div><div>Days left<b>${r.left}</b></div></div></div>
     <div class="dt-ft">${foot}</div>
   </button>`;
 }
@@ -1778,13 +1767,12 @@ function renderTarget(){
     <div class="dt-bar"><i class="${r.hit?'':'miss'}" style="width:${s.pct}%"></i></div></div>`;
   const sum=`<div class="dt-sum"><div>Hit Months<b>${c.hits} / ${c.months}</b></div><div>Actual<b class="sensitive ${sgnCls(c.actual)}">${cPnl(c.actual)}</b></div><div>Goal<b class="sensitive">${dtG(c.goal)}</b></div></div>`;
   const rows=c.rows.slice().reverse().map(x=>`<div class="dt-r"><span>${x.name} ${x.y}</span><span class="r sensitive">${dtG(x.goal)}</span><span class="r sensitive ${x.a!=null?sgnCls(x.a):''}">${x.a!=null?cPnl(x.a):'—'}</span><span class="r sensitive">${dtG(x.bal)}</span><span class="dt-ok ${x.a==null||x.cur&&!x.hit?'':x.hit?'y':'n'}">${x.a==null||x.cur&&!x.hit?'–':x.hit?'✓':'✗'}</span></div>`).join('');
-  body.innerHTML=set+cur+sum+`<div class="dt-tbl"><div class="dt-r h"><span>Month</span><span class="r">Goal</span><span class="r">Actual</span><span class="r">Balance</span><span></span></div>${rows}</div><p class="hint" style="text-align:center;margin-top:10px">A month's goal is ${target.rate}% of its starting balance. Profit includes fees.</p>`;
+  body.innerHTML=set+cur+sum+`<div class="dt-tbl"><div class="dt-r h"><span>Month</span><span class="r">Goal</span><span class="r">Actual</span><span class="r">Balance</span><span></span></div>${rows}</div><p class="hint" style="text-align:center;margin-top:10px">A month's goal is ${target.rate}% of its starting balance. Only sold coins count (realized profit, fees included).</p>`;
 }
 window.openTarget=()=>{
   dtMode='';
   renderTarget();
   $('targetModal').hidden=false;
-  syncHistory().then(()=>{if(!$('targetModal').hidden&&!dtMode)renderTarget();render();});
 };
 window.closeTarget=()=>{$('targetModal').hidden=true;};
 window.dtEdit=()=>{dtMode='edit';renderTarget();};
