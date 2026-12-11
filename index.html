@@ -178,7 +178,8 @@
     @keyframes pulse{50%{opacity:.3}}
 
     /* ───────── Hero ───────── */
-    .hero{padding:10px 20px 4px}
+    .hero{padding:10px 20px 4px;cursor:pointer}
+    .hero .seg-btn{cursor:pointer}
     .hero-top{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--sub);font-size:13px;font-weight:500}
     .sync{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted)}
     .hero-main{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;margin:14px 0 0}
@@ -257,8 +258,6 @@
     .tl-t .a2,.tl-t .b2{font-size:12px;color:var(--muted)}
     .tl-t .b2{text-align:right;font-weight:600}
     .tl-t .pos{color:var(--gain)}.tl-t .neg{color:var(--loss)}
-    .tl-act{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--surface);border-radius:10px;padding:8px 10px;margin:0 0 6px;font-size:12px;color:var(--muted)}
-    .tl-act button{font-size:12.5px;font-weight:700;color:var(--loss);padding:4px 8px}
     .tm-sum{margin:14px 0 6px}
     .tm-st{font-size:13px;font-weight:700;margin:0 2px 8px}
     .sm-card{background:var(--surface);border-radius:14px;padding:16px;box-shadow:0 0 0 1px var(--line)}
@@ -327,8 +326,6 @@
     .dt-st{flex:1;min-width:0;display:grid;gap:7px}
     .dt-st div{background:var(--surface);border-radius:11px;padding:7px 10px;font-size:11px;color:var(--muted);display:flex;justify-content:space-between;align-items:center;gap:6px;font-weight:600}
     .dt-st b{font-size:13px;color:var(--text)}.dt-st b.pos{color:var(--gain)}.dt-st b.neg{color:var(--loss)}
-    .menu-links{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 12px}
-    .menu-links .btn{width:100%}
     .dt-form{background:var(--raised);border-radius:14px;padding:12px;margin-bottom:10px}
     .dt-form .btns{margin-top:10px}
     .dt-line{display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -586,10 +583,6 @@
             <button class="seg-btn" data-pref="system">Auto</button>
           </div>
         </div>
-        <div class="menu-links">
-          <button class="btn ghost" onclick="closeUserMenu();openTrades()">Trades</button>
-          <button class="btn ghost" onclick="closeUserMenu();openHist()">History</button>
-        </div>
         <div class="setting fee-row week-row">
           <label class="fee-t" for="weekSel">Week Starts On</label>
           <select class="wk-sel" id="weekSel">
@@ -710,19 +703,6 @@
       <button class="btn ghost" onclick="closeEditBuy()">Cancel</button>
       <button class="btn primary" onclick="saveEditBuy()">Save Changes</button>
     </div>
-  </div>
-</div>
-
-<!-- Monthly trade history -->
-<div class="overlay" id="tradesModal" hidden onclick="if(event.target===this)closeTrades()">
-  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="tradesTitle">
-    <div class="grab"></div>
-    <div class="head-card trades-head">
-      <h2 class="sheet-title" id="tradesTitle">Monthly Trade History</h2>
-    </div>
-    <p class="note-box" id="tradesNote"></p>
-    <div id="tradesBody"></div>
-    <button class="btn ghost" style="width:100%;margin-top:18px" onclick="closeTrades()">Close</button>
   </div>
 </div>
 
@@ -1628,7 +1608,6 @@ const itemFirstDate=it=>{
 
 // Monthly trades: every sell is a realized trade. Its profit comes from dca() (average cost,
 // minus fees) and it is counted in the month of the sell date.
-const tradesOpen={};
 function tradeMonths(){
   const map={};
   for(const it of allItems()){
@@ -1651,19 +1630,16 @@ function tradeMonths(){
   return out;
 }
 // One block per day (newest first): the day's total, then each trade of that day.
-let tradeSel='';   // trade whose actions (delete) are open
-window.toggleTrade=id=>{tradeSel=tradeSel===id?'':id;openTrades(true);};
-function dayGroups(g,plain){
+function dayGroups(g){
   const days={};
   g.rows.forEach(r=>(days[r.date]=days[r.date]||[]).push(r));
   return`<div class="tl">`+Object.keys(days).sort().reverse().map(d=>{
     const rs=days[d],tot=rs.reduce((a,r)=>a+r.real,0);
     return`<div class="tl-d${tot<0?' l':''}"><div class="tl-h"><span>${dayLabel(d)}</span><b class="sensitive ${sgnCls(tot)}">${cPnl(tot)}</b></div>${rs.map(r=>`
-      <${plain?'div':'button'} class="tl-t"${plain?'':` onclick="toggleTrade('${esc(r.id)}')" aria-expanded="${tradeSel===r.id}"`}>
+      <div class="tl-t">
         <span class="a1">${esc(r.symbol)}</span><span class="b1 sensitive ${sgnCls(r.real)}">${cPnl(r.real)}</span>
         <span class="a2 sensitive">${fNum(r.qty)} · ${r.buyPx>0?'Buy':'Avg Buy'} @ ${cUSD(r.buyPx>0?r.buyPx:r.avgPx)} → Sell @ ${cUSD(r.price)}</span><span class="b2 sensitive ${sgnCls(r.real)}">${r.pct!=null?fPctS(r.pct):''}</span>
-      </${plain?'div':'button'}>
-      ${!plain&&tradeSel===r.id?`<div class="tl-act"><span class="sensitive">${r.buyDate?esc(r.buyDate)+' → '+esc(r.date)+' · ':''}${r.fee>0?'Fee '+cFee(r.fee):'No fee'}</span><button onclick="delSell('${esc(r.key)}','${esc(r.id)}')">Delete Sale</button></div>`:''}`).join('')}</div>`;
+      </div>`).join('')}</div>`;
   }).join('')+`</div>`;
 }
 // Month summary goes at the end of the month.
@@ -1681,40 +1657,6 @@ function monthSummary(g){
     </div>
   </div>`;
 }
-window.toggleTradeMonth=m=>{tradesOpen[m]=!tradesOpen[m];openTrades(true);};
-window.openTrades=keep=>{
-  const ms=tradeMonths();
-  let html='';
-  if(!ms.length){
-    html=`<div class="empty" style="padding:24px 8px"><h3>No sells yet</h3><p>When you sell a coin, the profit or loss from that trade is added to its month here.</p></div>`;
-  }else{
-    if(!keep){for(const k in tradesOpen)delete tradesOpen[k];tradeSel='';}   // every month starts closed; tap to open
-    const all=ms.reduce((a,g)=>a+g.total,0),n=ms.reduce((a,g)=>a+g.rows.length,0);
-    const row=(label,val,cls,sub)=>`<div class="risk-row"><span>${label}</span><b class="sensitive ${cls||''}">${val}</b><small>${sub||''}</small></div>`;
-    const best=ms.reduce((a,g)=>g.total>a.total?g:a,ms[0]),worst=ms.reduce((a,g)=>g.total<a.total?g:a,ms[0]);
-    html+='<div class="risk">'+row('Total Realized',cPnl(all),sgnCls(all),`${n} ${n===1?'trade':'trades'}`);
-    if(ms.length>1){
-      html+=row('Best Month',cPnl(best.total),sgnCls(best.total),monthLabel(best.m));
-      html+=row('Worst Month',cPnl(worst.total),sgnCls(worst.total),monthLabel(worst.m));
-    }
-    html+='</div><div class="h-sec">By Month</div>';
-    html+=ms.map(g=>{
-      const open=!!tradesOpen[g.m],n=g.rows.length;
-      return`<div class="tm${open?' open':''}">
-        <button class="tm-head" aria-expanded="${open}" onclick="toggleTradeMonth('${g.m}')">
-          <span><span class="tm-m">${monthLabel(g.m)}</span><span class="tm-s">${n} ${n===1?'trade':'trades'} · ${g.wins} won, ${g.losses} lost</span></span>
-          <span class="tm-v sensitive ${sgnCls(g.total)}">${cPnl(g.total)}</span>
-          <span class="tm-chev">${ic('chevron',18)}</span>
-        </button>
-        ${open?`<div class="tm-body">${dayGroups(g)}${monthSummary(g)}</div>`:''}
-      </div>`;
-    }).join('');
-  }
-  $('tradesBody').innerHTML=html;
-  $('tradesNote').textContent='Every day you sold something, with the profit or loss of each trade. Each month ends with a summary. Fees are included.';
-  $('tradesModal').hidden=false;
-};
-window.closeTrades=()=>{$('tradesModal').hidden=true;};
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // Monthly target
@@ -1814,7 +1756,7 @@ function renderTarget(){
     const st=!x?'':x.cur&&!x.hit?'In progress':x.hit?'Goal hit ✓':'Missed ✗';
     const sub=`${n} ${n===1?'trade':'trades'}${x?` · Goal ${dtG(x.goal)}`:''}${st?` · <span class="${x.hit?'pos':x.cur?'':'neg'}">${st}</span>`:''}`;
     const val=x?x.a:(g?g.total:0);
-    const body=mo?`<div class="tm-body">${x?`<div class="mt-line"><span>Goal <b class="sensitive">${dtG(x.goal)}</b></span><span>Realized <b class="sensitive ${sgnCls(x.a)}">${cPnl(x.a)}</b></span></div><div class="dt-bar"><i class="${x.hit?'':'miss'}" style="width:${x.goal>0?Math.max(0,Math.min(100,x.a/x.goal*100)):0}%"></i></div>`:''}${g?dayGroups(g,true)+monthSummary(g):'<p class="hint" style="margin:10px 0">No trades sold this month.</p>'}</div>`:'';
+    const body=mo?`<div class="tm-body">${x?`<div class="mt-line"><span>Goal <b class="sensitive">${dtG(x.goal)}</b></span><span>Realized <b class="sensitive ${sgnCls(x.a)}">${cPnl(x.a)}</b></span></div><div class="dt-bar"><i class="${x.hit?'':'miss'}" style="width:${x.goal>0?Math.max(0,Math.min(100,x.a/x.goal*100)):0}%"></i></div>`:''}${g?dayGroups(g)+monthSummary(g):'<p class="hint" style="margin:10px 0">No trades sold this month.</p>'}</div>`:'';
     return`<div class="tm sub${mo?' open':''}"><button class="tm-head" aria-expanded="${mo}" onclick="dtToggleM('${m}')"><span><span class="tm-m">${MN[i]}</span><span class="tm-s">${sub}</span></span><span class="tm-v sensitive ${sgnCls(val)}">${cPnl(val)}</span><span class="tm-chev">${ic('chevron',18)}</span></button>${body}</div>`;
   };
   const tbl=years.reverse().map(y=>{
@@ -2460,7 +2402,7 @@ $('openAddBtn').addEventListener('click',()=>openModal(null));
 $('cancelBtn').addEventListener('click',()=>closeModal());
 
 // Escape closes whichever sheet is open
-const sheetClosers={targetModal:()=>closeTarget(),tradesModal:()=>closeTrades(),histModal:()=>closeHist(),sellModal:()=>closeSell(),alertModal:()=>closeAlerts(),editBuyModal:()=>closeEditBuy(),modal:()=>closeModal(),userMenu:()=>closeUserMenu()};
+const sheetClosers={targetModal:()=>closeTarget(),histModal:()=>closeHist(),sellModal:()=>closeSell(),alertModal:()=>closeAlerts(),editBuyModal:()=>closeEditBuy(),modal:()=>closeModal(),userMenu:()=>closeUserMenu()};
 document.addEventListener('keydown',e=>{
   if(e.key!=='Escape')return;
   for(const id of Object.keys(sheetClosers)){if(!$(id).hidden){sheetClosers[id]();break;}}
@@ -2772,12 +2714,10 @@ window.saveSell=()=>{
   }
   const closedNow=dca(item).qty<=EPS;
   if(closedNow){if(openCard===keyOf(item))openCard=null;pruneAlerts();renderAlertBadge();}
-  const wasManual=sellManual;
   closeSell();
   showToast(closedNow?`${item.name} closed · ${fPnl(real)} realized`:`${fNum(q)} ${item.symbol} sold · ${fPnl(real)} realized`,real>=0?'success':'info',4500);
   saveCloud();render();
   afterLedgerChange(entry.date);
-  if(wasManual&&!$('tradesModal').hidden)openTrades(true);   // show the new trade in the month list
 };
 window.delSell=(cardKey,sellId)=>{
   let item=portfolio.find(p=>(p.sells||[]).some(x=>x.id===sellId));
@@ -2796,7 +2736,6 @@ window.delSell=(cardKey,sellId)=>{
   showToast('Sale deleted','info');
   saveCloud();render();doRefresh();
   afterLedgerChange(fromDate);
-  if(!$('tradesModal').hidden)openTrades(true);
 };
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -2815,6 +2754,8 @@ $('colHead').addEventListener('click',e=>{
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // Start
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// Tap the Portfolio Value card (not its period tabs) to open Portfolio History
+$('summaryCard').addEventListener('click',e=>{if(!e.target.closest('button,select,a,input'))openHist();});
 hydrateIcons();
 $('hideBtn').innerHTML=ic('eye');
 applyTheme();
