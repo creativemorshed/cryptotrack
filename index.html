@@ -240,6 +240,10 @@
     .tm-chev{transition:transform .2s;color:var(--muted)}
     .tm.open .tm-chev{transform:rotate(180deg)}
     .tm-body{padding:0 14px 8px}
+    .tm.sub{background:var(--surface);margin:8px 0 0}.tm.sub .tm-head{padding:11px 12px}.tm.sub.off{opacity:.55}
+    .tm.sub .dt-bar{background:var(--raised);margin-bottom:16px}
+    .tm-s .pos{color:var(--gain);font-weight:700}.tm-s .neg{color:var(--loss);font-weight:700}
+    .mt-line{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);margin:6px 0 8px}.mt-line b{color:var(--text)}.mt-line b.pos{color:var(--gain)}.mt-line b.neg{color:var(--loss)}
     .tl{position:relative;padding:4px 0 2px 22px}
     .tl:before{content:"";position:absolute;left:5px;top:12px;bottom:10px;width:2px;background:var(--line);border-radius:2px}
     .tl-d{position:relative;margin-bottom:14px}
@@ -315,21 +319,7 @@
     .dt-today .a{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--sub);font-weight:600}
     .dt-tag{font-size:11px;font-weight:800;padding:2px 8px;border-radius:8px;background:var(--gain-bg);color:var(--gain)}
     .dt-tag.no{background:var(--raised);color:var(--muted)}
-    .dt-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
-    .dt-sum div{border-radius:12px;box-shadow:0 0 0 1px var(--line);padding:9px 10px;font-size:11px;color:var(--muted)}
-    .dt-sum b{display:block;font-size:15px;color:var(--text);margin-top:2px}
-    .dt-sum b.pos{color:var(--gain)}.dt-sum b.neg{color:var(--loss)}
-    .dt-tbl{border-radius:14px;box-shadow:0 0 0 1px var(--line);overflow:hidden}
-    .dt-r{display:grid;grid-template-columns:minmax(118px,1.7fr) 1fr 1fr 1fr 26px;gap:4px;width:100%;padding:10px 12px;font-size:12.5px;align-items:center;border-top:1px solid var(--line);text-align:left}
-    .dt-r.h{background:var(--raised);font-size:10.5px;color:var(--muted);text-transform:uppercase;font-weight:700;border:0}
-    .dt-r>span:first-child{white-space:nowrap}.dt-r .r{text-align:right}.dt-r .r.pos{color:var(--gain)}.dt-r .r.neg{color:var(--loss)}
-    .dt-r.dt-y{background:var(--raised);font-weight:800;font-size:13px}
-    .dt-r.dt-m.off{color:var(--muted)}
-    .dt-chev{display:inline-block;width:14px;margin-right:4px;color:var(--muted);transition:transform .15s}.dt-chev.o{transform:rotate(90deg)}
-    .dt-trades{padding:2px 14px 6px 30px;background:var(--surface);border-top:1px solid var(--line)}
-    .dt-ok{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;color:#fff;justify-self:end;background:var(--muted)}
-    .dt-ok.y{background:var(--gain)}.dt-ok.n{background:var(--loss)}
-        .dt-rw{display:flex;gap:14px;align-items:center;margin-top:12px}
+    .dt-rw{display:flex;gap:14px;align-items:center;margin-top:12px}
     .dt-ring{width:112px;height:112px;border-radius:50%;background:conic-gradient(var(--gain) 0 var(--p),var(--surface) var(--p) 360deg);display:grid;place-items:center;flex:none}
     .dt-ring.miss{background:conic-gradient(var(--accent) 0 var(--p),var(--surface) var(--p) 360deg)}
     .dt-ring>div{width:84px;height:84px;border-radius:50%;background:var(--pur-bg);display:grid;place-items:center;text-align:center;font-size:11px;color:var(--sub);font-weight:600;line-height:1.25}
@@ -1624,17 +1614,17 @@ function tradeMonths(){
 // One block per day (newest first): the day's total, then each trade of that day.
 let tradeSel='';   // trade whose actions (delete) are open
 window.toggleTrade=id=>{tradeSel=tradeSel===id?'':id;openTrades(true);};
-function dayGroups(g){
+function dayGroups(g,plain){
   const days={};
   g.rows.forEach(r=>(days[r.date]=days[r.date]||[]).push(r));
   return`<div class="tl">`+Object.keys(days).sort().reverse().map(d=>{
     const rs=days[d],tot=rs.reduce((a,r)=>a+r.real,0);
     return`<div class="tl-d${tot<0?' l':''}"><div class="tl-h"><span>${dayLabel(d)}</span><b class="sensitive ${sgnCls(tot)}">${cPnl(tot)}</b></div>${rs.map(r=>`
-      <button class="tl-t" onclick="toggleTrade('${esc(r.id)}')" aria-expanded="${tradeSel===r.id}">
+      <${plain?'div':'button'} class="tl-t"${plain?'':` onclick="toggleTrade('${esc(r.id)}')" aria-expanded="${tradeSel===r.id}"`}>
         <span class="a1">${esc(r.symbol)}</span><span class="b1 sensitive ${sgnCls(r.real)}">${cPnl(r.real)}</span>
         <span class="a2 sensitive">${fNum(r.qty)} · ${r.buyPx>0?'Buy':'Avg Buy'} @ ${cUSD(r.buyPx>0?r.buyPx:r.avgPx)} → Sell @ ${cUSD(r.price)}</span><span class="b2 sensitive ${sgnCls(r.real)}">${r.pct!=null?fPctS(r.pct):''}</span>
-      </button>
-      ${tradeSel===r.id?`<div class="tl-act"><span class="sensitive">${r.buyDate?esc(r.buyDate)+' → '+esc(r.date)+' · ':''}${r.fee>0?'Fee '+cFee(r.fee):'No fee'}</span><button onclick="delSell('${esc(r.key)}','${esc(r.id)}')">Delete Sale</button></div>`:''}`).join('')}</div>`;
+      </${plain?'div':'button'}>
+      ${!plain&&tradeSel===r.id?`<div class="tl-act"><span class="sensitive">${r.buyDate?esc(r.buyDate)+' → '+esc(r.date)+' · ':''}${r.fee>0?'Fee '+cFee(r.fee):'No fee'}</span><button onclick="delSell('${esc(r.key)}','${esc(r.id)}')">Delete Sale</button></div>`:''}`).join('')}</div>`;
   }).join('')+`</div>`;
 }
 // Month summary goes at the end of the month.
@@ -1769,27 +1759,31 @@ function renderTarget(){
   const cur=`<div class="dt-today"><div class="a"><span>${r.name} ${r.y} · Day ${r.day} of ${r.total}</span><span class="dt-tag ${r.a==null?'no':r.hit?'':'no'}">${r.a==null?'NO DATA':r.hit?'HIT ✓':'IN PROGRESS'}</span></div>
     <div class="dt-row"><b class="sensitive ${r.a!=null?sgnCls(r.a):''}">${r.a!=null?cPnl(r.a):'—'}</b><small class="sensitive">Goal ${dtG(r.goal)} · ${Math.round(s.pct)}%</small></div>
     <div class="dt-bar"><i class="${r.hit?'':'miss'}" style="width:${s.pct}%"></i></div></div>`;
-  const sum=`<div class="dt-sum"><div>Hit Months<b>${c.hits} / ${c.months}</b></div><div>Actual<b class="sensitive ${sgnCls(c.actual)}">${cPnl(c.actual)}</b></div><div>Goal<b class="sensitive">${dtG(c.goal)}</b></div></div>`;
   const sold={};tradeMonths().forEach(g=>{sold[g.m]=g;});
   const byM={};c.rows.forEach(x=>{byM[x.m]=x;});
   const MN=['January','February','March','April','May','June','July','August','September','October','November','December'];
-  const ok=x=>`<span class="dt-ok ${x&&!x.cur?(x.hit?'y':'n'):''}">${x&&!x.cur?(x.hit?'✓':'✗'):'–'}</span>`;
-  const chev=o=>`<span class="dt-chev ${o?'o':''}">›</span>`;
-  const trade=r=>`<div class="tl-t"><span class="a1">${esc(r.symbol)}</span><span class="b1 sensitive ${sgnCls(r.real)}">${cPnl(r.real)}</span><span class="a2 sensitive">${dayLabel(r.date)} · ${fNum(r.qty)} · ${r.buyPx>0?'Buy':'Avg Buy'} @ ${cUSD(r.buyPx>0?r.buyPx:r.avgPx)} → Sell @ ${cUSD(r.price)}</span><span class="b2 sensitive ${sgnCls(r.real)}">${r.pct!=null?fPctS(r.pct):''}</span></div>`;
+  const tracked=c.rows.filter(x=>x.a!=null);
+  const best=tracked.reduce((a,x)=>!a||x.a>a.a?x:a,null),worst=tracked.reduce((a,x)=>!a||x.a<a.a?x:a,null);
+  const row=(label,val,cls,sub)=>`<div class="risk-row"><span>${label}</span><b class="sensitive ${cls||''}">${val}</b><small>${sub||''}</small></div>`;
+  let top='<div class="risk">'+row('Total Realized',cPnl(c.actual),sgnCls(c.actual),`Goal ${dtG(c.goal)}`)+row('Months Hit',`${c.hits} / ${c.months}`,'',c.months?'completed months':'none completed yet');
+  if(tracked.length>1)top+=row('Best Month',cPnl(best.a),sgnCls(best.a),best.name+' '+best.y)+row('Worst Month',cPnl(worst.a),sgnCls(worst.a),worst.name+' '+worst.y);
+  top+='</div>';
   const years=[];for(let y=c.rows[0].y;y<=new Date().getUTCFullYear();y++)years.push(y);
+  const monthCard=(y,i)=>{
+    const m=y+'-'+String(i+1).padStart(2,'0'),x=byM[m],g=sold[m],mo=!!dtOpenM[m],n=g?g.rows.length:0;
+    if(!x&&!g)return`<div class="tm sub off"><div class="tm-head"><span><span class="tm-m">${MN[i]}</span><span class="tm-s">${m>isoDay(Date.now()).slice(0,7)?'Upcoming':'Before your start'}</span></span><span class="tm-v">—</span><span></span></div></div>`;
+    const st=!x?'':x.cur&&!x.hit?'In progress':x.hit?'Goal hit ✓':'Missed ✗';
+    const sub=`${n} ${n===1?'trade':'trades'}${x?` · Goal ${dtG(x.goal)}`:''}${st?` · <span class="${x.hit?'pos':x.cur?'':'neg'}">${st}</span>`:''}`;
+    const val=x?x.a:(g?g.total:0);
+    const body=mo?`<div class="tm-body">${x?`<div class="mt-line"><span>Goal <b class="sensitive">${dtG(x.goal)}</b></span><span>Realized <b class="sensitive ${sgnCls(x.a)}">${cPnl(x.a)}</b></span></div><div class="dt-bar"><i class="${x.hit?'':'miss'}" style="width:${x.goal>0?Math.max(0,Math.min(100,x.a/x.goal*100)):0}%"></i></div>`:''}${g?dayGroups(g,true)+monthSummary(g):'<p class="hint" style="margin:10px 0">No trades sold this month.</p>'}</div>`:'';
+    return`<div class="tm sub${mo?' open':''}"><button class="tm-head" aria-expanded="${mo}" onclick="dtToggleM('${m}')"><span><span class="tm-m">${MN[i]}</span><span class="tm-s">${sub}</span></span><span class="tm-v sensitive ${sgnCls(val)}">${cPnl(val)}</span><span class="tm-chev">${ic('chevron',18)}</span></button>${body}</div>`;
+  };
   const tbl=years.reverse().map(y=>{
-    const rs=c.rows.filter(x=>x.y===y),yo=!!dtOpenY[y];
-    const goal=rs.reduce((s,x)=>s+x.goal,0),act=rs.reduce((s,x)=>s+(x.a||0),0),end=rs.length?rs[rs.length-1].bal:null;
-    let h=`<button class="dt-r dt-y" onclick="dtToggleY(${y})"><span>${chev(yo)}${y}</span><span class="r sensitive">${dtG(goal)}</span><span class="r sensitive ${sgnCls(act)}">${cPnl(act)}</span><span class="r sensitive">${end!=null?dtG(end):'—'}</span><span></span></button>`;
-    if(yo)for(let i=0;i<12;i++){
-      const m=y+'-'+String(i+1).padStart(2,'0'),x=byM[m],g=sold[m],mo=!!dtOpenM[m];
-      const inner=`<span>${g?chev(mo):'<span class="dt-chev" style="visibility:hidden">›</span>'}${MN[i]}</span><span class="r sensitive">${x?dtG(x.goal):'—'}</span><span class="r sensitive ${x?sgnCls(x.a):''}">${x?cPnl(x.a):'—'}</span><span class="r sensitive">${x?dtG(x.bal):'—'}</span>${ok(x)}`;
-      h+=g?`<button class="dt-r dt-m" onclick="dtToggleM('${m}')">${inner}</button>`:`<div class="dt-r dt-m off">${inner}</div>`;
-      if(g&&mo)h+=`<div class="dt-trades">${g.rows.slice().sort((p,q)=>p.date<q.date?1:-1).map(trade).join('')}</div>`;
-    }
-    return h;
+    const rs=c.rows.filter(x=>x.y===y&&x.a!=null),yo=!!dtOpenY[y],act=rs.reduce((s,x)=>s+x.a,0),hit=rs.filter(x=>!x.cur&&x.hit).length,done=rs.filter(x=>!x.cur).length;
+    const sub=`${rs.length} ${rs.length===1?'month':'months'} · ${hit} of ${done} hit`;
+    return`<div class="tm${yo?' open':''}"><button class="tm-head" aria-expanded="${yo}" onclick="dtToggleY(${y})"><span><span class="tm-m">${y}</span><span class="tm-s">${sub}</span></span><span class="tm-v sensitive ${sgnCls(act)}">${cPnl(act)}</span><span class="tm-chev">${ic('chevron',18)}</span></button>${yo?`<div class="tm-body">${MN.map((_,i)=>monthCard(y,i)).join('')}</div>`:''}</div>`;
   }).join('');
-  body.innerHTML=set+cur+sum+`<div class="dt-tbl"><div class="dt-r h"><span>Year / Month</span><span class="r">Goal</span><span class="r">Actual</span><span class="r">Balance</span><span></span></div>${tbl}</div><p class="hint" style="text-align:center;margin-top:10px">A month's goal is ${target.rate}% of its starting balance. Only sold coins count (realized profit, fees included). Tap a year, then a month, to see its trades.</p>`;
+  body.innerHTML=set+cur+top+'<div class="h-sec">By Year</div>'+tbl+`<p class="hint" style="text-align:center;margin-top:10px">A month's goal is ${target.rate}% of its starting balance. Only sold coins count (realized profit, fees included). Tap a year, then a month, to see its trades.</p>`;
 }
 window.openTarget=()=>{
   dtMode='';dtOpenY={};dtOpenM={};   // every year and month starts closed
