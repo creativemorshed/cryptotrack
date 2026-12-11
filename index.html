@@ -948,6 +948,10 @@ let portfolio=[],alerts=[],priceCache={};
 // This is a spot tracker. Older Long/Short (futures) entries are not shown, but they are kept
 // untouched in the cloud so nothing is lost: they are put back whenever the portfolio is saved.
 let parkedFutures=[];
+// Positions that are fully sold are moved out of the portfolio into this separate store (same shape as a
+// portfolio item). They no longer show on Home, but every profit, fee and USDT calculation still reads them.
+let closedItems=[];
+const allItems=()=>portfolio.concat(closedItems);
 let usdt=[];   // USDT balance ledger: {id,type:'in'|'out',amt,date,note}
 let target={rate:15},dtMode='',dtOpenY={},dtOpenM={};
 let history=[],histSyncBusy=false,lastHistSave=0,lastHistJson='[]';
@@ -1136,6 +1140,35 @@ const findByKey=k=>portfolio.find(p=>keyOf(p)===k);
 const isOpen=it=>dca(it).qty>EPS;
 const openItems=()=>portfolio.filter(isOpen);
 const openIds=()=>[...new Set(openItems().map(p=>p.coinId))];
+// Move fully sold coins, and fully sold buys, out of the portfolio. Only buys that were sold in one piece from
+// that buy (never mixed into an average-cost sale) are moved, so the profit of everything left is unchanged.
+// Returns true when something moved.
+function archiveClosed(){
+  let moved=false;
+  const keep=[];
+  for(const it of portfolio){
+    const d=dca(it),sells=it.sells||[],meta={coinId:it.coinId,name:it.name,symbol:it.symbol,image:it.image||'',posType:it.posType||'spot'};
+    if(d.qty<=EPS&&sells.length){
+      const c={...it,buys:[...(it.buys||[])],sells:[...sells]};
+      if(Math.abs(dca(c).realized-d.realized)<1e-9){closedItems.push(c);moved=true;continue;}
+    }
+    const goneB=new Set(),goneS=new Set();
+    for(const b of it.buys||[]){
+      const mine=sells.filter(sl=>d.sellInfo[sl.id]&&d.sellInfo[sl.id].lot===b.id);
+      if(!mine.length||mine.reduce((a,x)=>a+x.qty,0)<b.qty-EPS)continue;
+      const c={...meta,buys:[b],sells:mine},want=mine.reduce((a,x)=>a+d.sellInfo[x.id].real,0);
+      if(Math.abs(dca(c).realized-want)>1e-9)continue;
+      closedItems.push(c);goneB.add(b.id);mine.forEach(x=>goneS.add(x.id));moved=true;
+    }
+    if(goneB.size){
+      it.buys=it.buys.filter(b=>!goneB.has(b.id));
+      it.sells=sells.filter(x=>!goneS.has(x.id));
+    }
+    if((it.buys||[]).length)keep.push(it);
+  }
+  portfolio=keep;
+  return moved;
+}
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // Sync status
@@ -1153,10 +1186,11 @@ function setSyncStatus(s){
 function pruneAlerts(){alerts=alerts.filter(a=>openItems().some(p=>p.coinId===a.coinId));}
 async function saveCloud(){
   if(!currentUser)return false;
+  if(archiveClosed())pruneAlerts();
   setSyncStatus('syncing');
   try{
     // merge keeps any older fields (such as saved capital) untouched in Firestore
-    await setDoc(doc(db,'portfolios',currentUser.uid),{portfolio:[...portfolio,...parkedFutures],alerts,usdt,updatedAt:Date.now()},{merge:true});
+    await setDoc(doc(db,'portfolios',currentUser.uid),{portfolio:[...portfolio,...parkedFutures],closed:closedItems,alerts,usdt,updatedAt:Date.now()},{merge:true});
     setSyncStatus('ok');
     return true;
   }catch(e){
@@ -1173,12 +1207,19 @@ function listenCloud(userId){
   unsub=onSnapshot(doc(db,'portfolios',userId),snap=>{
     const d=snap.exists()?snap.data():{};
     portfolio=splitPortfolio(d.portfolio);
+    closedItems=(Array.isArray(d.closed)?d.closed:[]).filter(x=>x&&x.coinId&&Array.isArray(x.buys));
     alerts=d.alerts||[];
     usdt=(Array.isArray(d.usdt)?d.usdt:[]).filter(x=>x&&(x.type==='in'||x.type==='out')&&x.amt>0&&typeof x.date==='string');
     history=(Array.isArray(d.history)?d.history:[]).filter(h=>h&&typeof h.d==='string'&&isFinite(h.v)&&isFinite(h.p)&&isFinite(h.i)).sort((a,b)=>a.d<b.d?-1:1);
     lastHistJson=JSON.stringify(history);
     const tg=d.mtarget;
     target={rate:tg&&tg.rate>0?+tg.rate:15};
+    // First time: fully sold positions move to the closed store. A copy of the old list is kept once, just in case.
+    const before=JSON.stringify(d.portfolio||[]);
+    if(archiveClosed()){
+      if(!d.preArchiveBackup)setDoc(doc(db,'portfolios',userId),{preArchiveBackup:{at:Date.now(),portfolio:before}},{merge:true}).catch(console.error);
+      saveCloud();
+    }
     render();renderAlertBadge();
     if(!$('targetModal').hidden)renderTarget();
     if(!$('usdtModal').hidden)renderUsdt();
@@ -1209,7 +1250,7 @@ onAuthStateChanged(auth,user=>{
   }else{
     currentUser=null;
     if(unsub){unsub();unsub=null;}
-    portfolio=[];parkedFutures=[];alerts=[];usdt=[];history=[];target={rate:15};lastHistJson='[]';
+    portfolio=[];parkedFutures=[];closedItems=[];alerts=[];usdt=[];history=[];target={rate:15};lastHistJson='[]';
     $('mainApp').hidden=true;
     $('loginScreen').hidden=false;
   }
@@ -1386,7 +1427,7 @@ function weekStartMs(now=Date.now()){
 const isoDay=t=>new Date(t).toISOString().slice(0,10);
 function firstBuyMs(){
   let first=Infinity;
-  for(const it of portfolio)for(const b of it.buys||[]){
+  for(const it of allItems())for(const b of it.buys||[]){
     const t=Date.parse(b.date);
     if(!isNaN(t))first=Math.min(first,t);
   }
@@ -1428,7 +1469,7 @@ function periodStats(){
   // Profit now on everything you have ever bought, including sold positions
   let profitNow=0,startProfit=0,startCap=0,inflow=0,boughtNow=0;
   const held=[];
-  for(const it of portfolio){
+  for(const it of allItems()){
     const d=dca(it),p=priceCache[it.coinId]?.usd;
     if(d.qty>EPS&&!(p>0))return{state:'loading',since:first,clipped};
     profitNow+=profitOf(it,d,p);
@@ -1499,7 +1540,7 @@ const DAY=864e5;
 const r4=v=>Math.round(v*1e4)/1e4;
 function snapshotOn(iso,priceFor){
   let v=0,p=0,i=0;
-  for(const it of portfolio){
+  for(const it of allItems()){
     const st=stateOn(it,iso);
     if(!st)continue;
     let price=0;
@@ -1536,7 +1577,7 @@ async function saveHistory(force){
   }catch(e){console.error(e);}
 }
 async function syncHistory(){
-  if(!currentUser||histSyncBusy||!portfolio.length)return;
+  if(!currentUser||histSyncBusy||!allItems().length)return;
   const first=firstBuyMs();
   if(first==null)return;
   histSyncBusy=true;
@@ -1550,7 +1591,7 @@ async function syncHistory(){
       if(!have.has(d))missing.push(d);
     }
     if(missing.length){
-      const ids=[...new Set(portfolio.map(p=>p.coinId))];
+      const ids=[...new Set(allItems().map(p=>p.coinId))];
       if(ids.some(id=>!histCache[id+':365'])){
         if(histFailAt&&Date.now()-histFailAt<60e3)return;
         await ensureHistory(365,ids);
@@ -1590,7 +1631,7 @@ const itemFirstDate=it=>{
 const tradesOpen={};
 function tradeMonths(){
   const map={};
-  for(const it of portfolio){
+  for(const it of allItems()){
     const d=dca(it);
     for(const sl of it.sells||[]){
       const inf=d.sellInfo[sl.id];
@@ -1719,7 +1760,7 @@ function monthStats(r){
   return{pct,remain,perDay,diff};
 }
 function targetHTML(){
-  if(!portfolio.length)return'';
+  if(!allItems().length)return'';
   const head='<div class="cash-sec">Monthly Target</div>';
   const base=targetBase();
   if(!base)return head+`<button class="dt-card empty" onclick="openUsdt()"><div class="dt-top"><b>Add Your USDT First</b><span>Add ›</span></div><div class="dt-ft" style="margin-top:8px"><span>Your start amount and date come from your USDT balance.</span></div></button>`;
@@ -1816,7 +1857,7 @@ function usdtStats(){
   const added=ins.reduce((a,x)=>a+x.amt,0),withdrawn=outs.reduce((a,x)=>a+x.amt,0);
   const start=ins.reduce((m,x)=>(!m||x.date<m)?x.date:m,'');
   let spent=0,returned=0,fees=0,noPrice=0;
-  if(start)portfolio.forEach(it=>{
+  if(start)allItems().forEach(it=>{
     (it.buys||[]).forEach(b=>{if(!b.date||b.date<start)return;if(b.price>0){spent+=b.qty*b.price;fees+=feeOf(b.qty,b.price);}else noPrice++;});
     (it.sells||[]).forEach(x=>{if(!x.date||x.date<start)return;returned+=x.qty*x.price;fees+=feeOf(x.qty,x.price);});
   });
@@ -1993,7 +2034,7 @@ function renderColHead(n){
   });
 }
 function render(){
-  const has=portfolio.length>0;
+  const has=allItems().length>0;
   const opens=openItems();
   $('summaryCard').hidden=!has;
   if(!has){
@@ -2022,8 +2063,8 @@ function render(){
   const dayEl=$('totDay');
   dayEl.textContent=dayOK?cPnl(day):'—';
   dayEl.className='v sensitive '+(dayOK?sgnCls(day):'');
-  const anySells=portfolio.some(it=>(it.sells||[]).length);
-  const realizedTotal=portfolio.reduce((sum,it)=>sum+dca(it).realized,0);
+  const anySells=allItems().some(it=>(it.sells||[]).length);
+  const realizedTotal=allItems().reduce((sum,it)=>sum+dca(it).realized,0);
   const realEl=$('totRealized');
   realEl.textContent=anySells?cPnl(realizedTotal):'—';
   realEl.className='v sensitive '+(anySells?sgnCls(realizedTotal):'');
@@ -2739,8 +2780,17 @@ window.saveSell=()=>{
   if(wasManual&&!$('tradesModal').hidden)openTrades(true);   // show the new trade in the month list
 };
 window.delSell=(cardKey,sellId)=>{
-  const item=findByKey(cardKey);if(!item)return;
-  if(!confirm('Delete this sale? Your holding goes back up by that amount.'))return;
+  let item=portfolio.find(p=>(p.sells||[]).some(x=>x.id===sellId));
+  if(!item){
+    // A sale from a closed position: bring that position back into the portfolio first, then delete the sale
+    const k=closedItems.findIndex(c=>(c.sells||[]).some(x=>x.id===sellId));
+    if(k<0)return;
+    if(!confirm('Delete this sale? The position it closed comes back into your portfolio.'))return;
+    const c=closedItems.splice(k,1)[0];
+    item=portfolio.find(p=>p.coinId===c.coinId&&p.posType===c.posType);
+    if(item){item.buys=[...item.buys,...c.buys];item.sells=[...(item.sells||[]),...(c.sells||[])];}
+    else{item=c;portfolio.push(item);}
+  }else if(!confirm('Delete this sale? Your holding goes back up by that amount.'))return;
   const fromDate=((item.sells||[]).find(x=>x.id===sellId)||{}).date||'';
   item.sells=(item.sells||[]).filter(x=>x.id!==sellId);
   showToast('Sale deleted','info');
